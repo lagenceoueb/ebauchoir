@@ -25,8 +25,8 @@
 		<button type="button" id="rouvrir" hidden></button>
 		<button type="button" id="revenir" hidden>Revenir à mes textes</button>
 		<button type="button" id="ouvrir">Changer d’emplacement...</button>
-		<button type="button" id="sombre" aria-pressed="false">Affichage sombre</button>
 		<button type="button" id="points" aria-pressed="true">Points du carnet</button>
+		<span class="tons" role="radiogroup" aria-labelledby="tons-accueil"><span id="tons-accueil">Luminosité</span> <label title="Clair"><input type="radio" name="tons-accueil" value="clair"><span class="invisible">Clair</span></label> <label title="Moins clair"><input type="radio" name="tons-accueil" value="moins-clair"><span class="invisible">Moins clair</span></label> <label title="Gris clair"><input type="radio" name="tons-accueil" value="gris-clair"><span class="invisible">Gris clair</span></label> <label title="Gris"><input type="radio" name="tons-accueil" value="gris"><span class="invisible">Gris</span></label> <label title="Sombre"><input type="radio" name="tons-accueil" value="sombre"><span class="invisible">Sombre</span></label> <span class="nom" aria-hidden="true"></span></span>
 		<button type="button" id="quitter">Quitter</button>
 	</p>
 	<section id="maj" aria-labelledby="maj-titre" hidden>
@@ -67,7 +67,8 @@
 		<h3>Passer d’un texte à l’autre</h3>
 		<p>« Changer de texte », à côté du titre, enregistre votre travail puis montre vos autres textes. Vous pouvez aussi en créer un ou revenir à l’accueil.</p>
 		<h3>L’écran</h3>
-		<p>Un texte s’ouvre en plein écran. La touche Échap en sort jusqu’à la prochaine ouverture. Si une petite fenêtre est ouverte, un second appui la ferme. Le bouton « Plein écran » en sort aussi, et l’outil retient ce choix. La page ressemble à un carnet beige à points. À l’accueil, « Points du carnet » les retire ou les remet, et « Affichage sombre » change les couleurs.</p>
+		<p>Un texte s’ouvre en plein écran. La touche Échap en sort jusqu’à la prochaine ouverture. Si une petite fenêtre est ouverte, un second appui la ferme. Le bouton « Plein écran » en sort aussi, et l’outil retient ce choix. La page ressemble à un carnet beige à points. À l’accueil, « Points du carnet » les retire ou les remet.</p>
+		<p>Les cinq points de « Luminosité » font passer la page du clair au sombre, à l’accueil comme pendant l’écriture. L’outil retient votre choix.</p>
 		<h3>Remplir la fiche</h3>
 		<p>Un texte neuf s’ouvre sur sa fiche à remplir. Répondez dans l’ordre que vous voulez : rien n’est obligatoire. La fiche et la continuité restent en haut du plan, sous « Préparation ». Leurs réponses vont dans les notes d’Obsidian.</p>
 		<h3>La documentation</h3>
@@ -108,6 +109,7 @@
 		<div class="titre">
 			<h1 id="titre-texte"></h1>
 			<button type="button" id="changer-texte">Changer de texte...</button>
+			<span class="tons" role="radiogroup" aria-labelledby="tons-texte"><span id="tons-texte">Luminosité</span> <label title="Clair"><input type="radio" name="tons-texte" value="clair"><span class="invisible">Clair</span></label> <label title="Moins clair"><input type="radio" name="tons-texte" value="moins-clair"><span class="invisible">Moins clair</span></label> <label title="Gris clair"><input type="radio" name="tons-texte" value="gris-clair"><span class="invisible">Gris clair</span></label> <label title="Gris"><input type="radio" name="tons-texte" value="gris"><span class="invisible">Gris</span></label> <label title="Sombre"><input type="radio" name="tons-texte" value="sombre"><span class="invisible">Sombre</span></label> <span class="nom" aria-hidden="true"></span></span>
 		</div>
 		<div class="actions">
 			<button type="button" id="voir-mur" aria-pressed="false">Tableau blanc</button>

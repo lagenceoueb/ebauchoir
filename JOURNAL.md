@@ -1,5 +1,9 @@
 # Journal des versions
 
+## 0.16.0, 28 décembre 2026
+
+- « Luminosité » : cinq points font passer la page du clair au sombre, à l’accueil et pendant l’écriture. Ils remplacent « Affichage sombre », et l’outil retient le choix.
+
 ## 0.15.2, 28 décembre 2026
 
 - Nouvelle icône : un « É » clair sur fond noir, avec un accent orange en forme de lame d’ébauchoir.

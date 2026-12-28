@@ -151,16 +151,24 @@ function garderChoix( cle, valeur ) {
 	} catch {}
 }
 
-function changerTheme( sombre ) {
-	document.documentElement.dataset.theme = sombre ? 'sombre' : 'clair';
-	$( 'sombre' ).setAttribute( 'aria-pressed', String( sombre ) );
+/* Luminosité : cinq tons, choisis à l’accueil ou au-dessus du texte. */
+const tons = [ ...document.querySelectorAll( '.tons input' ) ];
+
+function changerTheme( voulu ) {
+	const theme = tons.some( ( t ) => t.value === voulu ) ? voulu : 'clair';
+	document.documentElement.dataset.theme = theme;
+	for ( const ton of tons.filter( ( t ) => t.value === theme ) ) {
+		ton.checked = true;
+		ton.closest( '.tons' ).querySelector( '.nom' ).textContent = ton.parentElement.title;
+	}
 }
-changerTheme( choixGarde( 'theme' ) === 'sombre' );
-$( 'sombre' ).addEventListener( 'click', () => {
-	const sombre = document.documentElement.dataset.theme !== 'sombre';
-	changerTheme( sombre );
-	garderChoix( 'theme', sombre ? 'sombre' : 'clair' );
-} );
+changerTheme( choixGarde( 'theme' ) );
+for ( const ton of tons ) {
+	ton.addEventListener( 'change', () => {
+		changerTheme( ton.value );
+		garderChoix( 'theme', ton.value );
+	} );
+}
 
 function changerPoints( oui ) {
 	document.documentElement.dataset.points = oui ? 'oui' : 'non';
