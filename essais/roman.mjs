@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { copie, erreurs, fermer, lire, lister, page, photo, sauve } from './page.mjs';
+import { choisirTexte, copie, erreurs, fermer, lire, lister, page, photo, sauve } from './page.mjs';
 
 const T = `${ process.env.ATELIER }/Outil d'écriture/Les marées`;
 const propre = async ( nom, cle ) => ( await lire( `${ T }/${ nom }.md` ) ).toString().match( new RegExp( `^${ cle }:[ ]?(.*(?:\\n  - .*)*)$`, 'm' ) )?.[ 1 ].trim();
@@ -157,7 +157,7 @@ await page.click( '#dialogue-export .annuler' );
 // Rouvert, le roman est le même.
 assert.equal( ( await lister( `${ T }/Scènes` ) ).length, 5 );
 await page.reload();
-await page.click( '#choix-liste button:has-text("Les marées")' );
+await choisirTexte( 'Les marées' );
 await planEst( [ 'Prologue | 1. La vase', '1. La haute mer | 1. Le large | 2. Le bac', 'Chapitre 2 | 1. Le port | 2. La digue' ] );
 assert.deepEqual( erreurs, [] );
 await fermer();

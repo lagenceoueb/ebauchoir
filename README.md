@@ -29,7 +29,7 @@ Une page seule n’a pas le droit d’enregistrer dans un dossier avec Firefox. 
 4. Cliquer sur « Créer un texte... », donner un titre et choisir le format.
 5. Remplir la fiche qui s’affiche, en tout ou en partie. Créer ensuite une scène, ou cliquer sur « Chapô » pour un article.
 6. Écrire. L’enregistrement se fait deux secondes après la dernière touche, ou avec Ctrl + S.
-7. Pour passer à un autre texte, cliquer sur « Changer de texte », à côté du titre.
+7. Pour passer à un autre texte, cliquer sur « Changer de texte », à côté du titre, choisir dans la liste, puis « Ouvrir ».
 8. À la fin, cliquer sur « Changer de texte », sur « Aller à l’accueil », puis sur « Quitter ».
 
 Sous Windows, fermer l’onglet n’arrête pas Ébauchoir : l’icône rouvre la page, « Quitter » arrête le programme.

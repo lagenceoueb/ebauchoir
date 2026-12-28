@@ -82,3 +82,13 @@ export async function fermer() {
 	await arreter();
 	rmSync( travail, { recursive: true } );
 }
+export async function choisirTexte( nom, ou = page ) {
+	await ou.waitForSelector( '#choix-ouvrir' );
+	await ou.selectOption( '#choix-texte', { label: nom } );
+	await ou.click( '#choix-ouvrir' );
+}
+export async function changerPour( nom ) {
+	await page.click( '#changer-texte' );
+	await page.selectOption( '#dx-texte', { label: nom } );
+	await page.click( '#dx-ouvrir' );
+}

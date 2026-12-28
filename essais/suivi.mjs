@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { copie, ecrire, erreurs, fermer, lire, page, photo } from './page.mjs';
+import { choisirTexte, copie, ecrire, erreurs, fermer, lire, page, photo } from './page.mjs';
 
 const A = process.env.ATELIER;
 let T = `${ A }/Outil d'écriture/Le phare`;
@@ -155,7 +155,7 @@ renameSync( join( copie, T, murs()[ 0 ] ), join( copie, T, 'Mur, Le phare.canvas
 const ancien = join( copie, T, 'Suivi du mur.json' );
 renameSync( join( copie, T, 'Suivi du tableau blanc.json' ), ancien );
 writeFileSync( ancien, readFileSync( ancien, 'utf8' ).replace( 'Tableau blanc, Le phare', 'Mur, Le phare' ) );
-await page.locator( '#choix-liste button', { hasText: 'Le phare' } ).click();
+await choisirTexte( 'Le phare' );
 await page.waitForSelector( '#mur .carte' );
 await creerScene( 'Le gardien' );
 await attendre( ( x ) => scene( x, 'Le gardien' ), 'l’ancien tableau suit encore' );
@@ -165,7 +165,7 @@ assert.deepEqual( readdirSync( join( copie, T ) ).filter( ( x ) => /canvas$|json
 const avant = ( await lire( `${ T }/${ murs()[ 0 ] }` ) ).toString();
 await page.click( '#changer-texte' );
 await page.click( '#dx-accueil' );
-await page.locator( '#choix-liste button', { hasText: 'Le phare' } ).click();
+await choisirTexte( 'Le phare' );
 await page.waitForSelector( '#mur .carte' );
 await page.waitForTimeout( 600 );
 assert.equal( ( await lire( `${ T }/${ murs()[ 0 ] }` ) ).toString(), avant );

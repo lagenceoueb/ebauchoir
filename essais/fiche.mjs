@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { copie, ecrire, erreurs, fermer, fichiers, lire, lister, page, photo, sauve } from './page.mjs';
+import { choisirTexte, copie, ecrire, erreurs, fermer, fichiers, lire, lister, page, photo, sauve } from './page.mjs';
 
 const A = process.env.ATELIER;
 const O = `${ A }/Outil d'écriture`;
@@ -11,9 +11,9 @@ const annonce = ( t ) => page.waitForFunction( ( x ) => document.querySelector( 
 const accueil = async () => {
 	await page.click( '#changer-texte' );
 	await page.click( '#dx-accueil' );
-	await page.waitForSelector( '#choix-liste button' );
+	await page.waitForSelector( '#choix-ouvrir' );
 };
-const ouvrirTexte = ( nom ) => page.click( `#choix-liste button:text-is("${ nom }")` );
+const ouvrirTexte = ( nom ) => choisirTexte( nom );
 
 // Un texte neuf s’ouvre sur sa trame, le curseur dans la première question.
 await page.click( '#nouveau-texte' );

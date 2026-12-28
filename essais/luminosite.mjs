@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { erreurs, fermer, page, photo } from './page.mjs';
 
-const texte = '#choix-liste button';
+const texte = '#choix-ouvrir';
 const TONS = [ 'clair', 'moins-clair', 'gris-clair', 'gris', 'sombre' ];
 const TEINTES = [ 1, 2, 3, 4, 5, 6 ].map( ( n ) => `var(--teinte-${ n })` );
 const v = ( nom ) => `var(--${ nom })`;

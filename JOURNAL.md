@@ -1,5 +1,10 @@
 # Journal des versions
 
+## 0.17.0, 28 décembre 2026
+
+- Les textes se choisissent dans une liste déroulante, rangés par dossier, à l’accueil et dans « Changer de texte ».
+- La liste se met à jour quand on revient sur la page après avoir ajouté un texte dans Obsidian.
+
 ## 0.16.0, 28 décembre 2026
 
 - « Luminosité » : cinq points font passer la page du clair au sombre, à l’accueil et pendant l’écriture. Ils remplacent « Affichage sombre », et l’outil retient le choix.

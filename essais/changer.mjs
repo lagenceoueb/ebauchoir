@@ -1,6 +1,8 @@
 /* Passer d’un texte à l’autre, et la mise à jour depuis l’accueil. DOSSIER et ATELIER comme pour atelier.mjs. */
 import assert from 'node:assert/strict';
-import { adresse, arreter, erreurs, fermer, lancer, lire, page, photo } from './page.mjs';
+import { cpSync, mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { adresse, arreter, changerPour, choisirTexte, copie, erreurs, fermer, lancer, lire, page, photo } from './page.mjs';
 
 const T = `${ process.env.ATELIER }/Outil d'écriture`;
 const titre = ( nom ) => page.waitForFunction( ( n ) => document.querySelector( '#titre-texte' ).textContent === n && ! document.querySelector( '#atelier' ).hidden, nom );
@@ -21,16 +23,27 @@ await creer( 'Second', 'article' );
 await page.locator( '#formulaire textarea' ).first().fill( 'Une thèse tapée juste avant' );
 await page.click( '#changer-texte' );
 await page.waitForSelector( '#dialogue-textes[open]' );
-assert.match( await page.textContent( '#dx-liste [aria-current]' ), /^Second/ );
+assert.equal( await page.textContent( '#dx-texte option:checked' ), 'Second (ouvert)' );
 await photo( 'changer-texte' );
-await page.click( '#dx-liste button:has-text("Premier")' );
+// Un texte arrivé dans le coffre entre dans la liste au retour sur la page, sans changer le choix en cours.
+mkdirSync( join( copie, T, 'Venu du coffre' ) );
+cpSync( join( copie, T, 'Second' ), join( copie, T, 'Venu du coffre' ), { recursive: true } );
+await page.evaluate( () => window.dispatchEvent( new Event( 'focus' ) ) );
+await page.waitForFunction( () => document.querySelector( '#dx-texte' ).textContent.includes( 'Venu du coffre' ) );
+assert.equal( await page.textContent( '#dx-texte option:checked' ), 'Second (ouvert)' );
+// Au clavier, parcourir la liste n’ouvre rien.
+await page.focus( '#dx-texte' );
+await page.keyboard.press( 'ArrowUp' );
+assert.equal( await page.textContent( '#titre-texte' ), 'Second' );
+assert.equal( await page.textContent( '#dx-texte option:checked' ), 'Premier' );
+await page.focus( '#dx-ouvrir' );
+await page.keyboard.press( 'Enter' );
 await titre( 'Premier' );
 assert.match( ( await lire( `${ T }/Second/Fiche du texte.md` ) ).toString(), /Une thèse tapée juste avant/ );
 
 // Depuis le tableau blanc, en entier puis à côté.
 await page.click( '#voir-mur' );
-await page.click( '#changer-texte' );
-await page.click( '#dx-liste button:has-text("Second")' );
+await changerPour( 'Second' );
 await titre( 'Second' );
 assert.ok( await page.isVisible( '#colonnes' ) );
 
@@ -71,7 +84,7 @@ await photo( 'mise-a-jour' );
 // Un autre onglet a du texte en attente : il l’enregistre d’abord.
 const autre = await page.context().newPage();
 await autre.goto( adresse );
-await autre.click( '#choix-liste button:has-text("Premier")' );
+await choisirTexte( 'Premier', autre );
 await autre.locator( '#formulaire textarea' ).first().fill( 'Dans l’autre onglet' );
 await page.click( '#maj-installer' );
 await page.waitForFunction( () => document.querySelector( '.version' ).textContent.includes( '99.0.0' ) && document.querySelector( '#maj' ).hidden, null, { timeout: 15000 } );

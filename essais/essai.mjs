@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { copie, erreurs, fermer, lire, lister, page, photo, sauve } from './page.mjs';
+import { choisirTexte, copie, erreurs, fermer, lire, lister, page, photo, sauve } from './page.mjs';
 
 const T = `${ process.env.ATELIER }/Outil d'écriture/La haie`;
 const mur = async () => {
@@ -126,7 +126,7 @@ await page.click( '#dialogue-export .annuler' );
 
 // De retour dans une nouvelle, l’écran parle à nouveau de scènes.
 await page.reload();
-await page.click( '#choix-liste button:has-text("La haie")' );
+await choisirTexte( 'La haie' );
 await planEst( [ 'Chapitre 1 | 1. Le gel', 'Chapitre 2 | 1. La perte' ] );
 await page.click( '#changer-texte' );
 await page.click( '#dx-accueil' );

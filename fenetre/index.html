@@ -37,9 +37,9 @@
 	<p id="lieu-ouvert" class="aide" hidden></p>
 	<section id="choix" hidden>
 		<h2>Choisir un texte</h2>
-		<p class="actions"><button type="button" id="nouveau-texte" class="principal">Créer un texte...</button></p>
 		<p id="choix-vide">Aucun texte dans ce dossier pour l’instant.</p>
-		<div id="choix-liste"></div>
+		<p id="choix-liste" class="ligne"><label for="choix-texte">Texte</label> <select id="choix-texte"></select> <button type="button" id="choix-ouvrir" class="principal">Ouvrir</button></p>
+		<p class="actions"><button type="button" id="nouveau-texte">Créer un texte...</button></p>
 	</section>
 	<p id="accueil-erreur" class="erreur" role="alert"></p>
 	<section id="guide" class="guide" aria-labelledby="guide-titre">
@@ -65,7 +65,7 @@
 			<li>L’export crée un tapuscrit DOCX dans « Sorties », à côté des scènes.</li>
 		</ol>
 		<h3>Passer d’un texte à l’autre</h3>
-		<p>« Changer de texte », à côté du titre, enregistre votre travail puis montre vos autres textes. Vous pouvez aussi en créer un ou revenir à l’accueil.</p>
+		<p>« Changer de texte », à côté du titre, enregistre votre travail. Choisissez un texte dans la liste, puis cliquez sur « Ouvrir ». Vous pouvez aussi en créer un ou revenir à l’accueil. Un texte ajouté depuis Obsidian entre dans la liste quand vous revenez sur cette page.</p>
 		<h3>L’écran</h3>
 		<p>Un texte s’ouvre en plein écran. La touche Échap en sort jusqu’à la prochaine ouverture. Si une petite fenêtre est ouverte, un second appui la ferme. Le bouton « Plein écran » en sort aussi, et l’outil retient ce choix. La page ressemble à un carnet beige à points. À l’accueil, « Points du carnet » les retire ou les remet.</p>
 		<p>Les cinq points de « Luminosité » font passer la page du clair au sombre, à l’accueil comme pendant l’écriture. L’outil retient votre choix.</p>
@@ -339,8 +339,8 @@
 	<form method="dialog">
 		<h2 id="dx-titre">Changer de texte</h2>
 		<p>Votre travail est enregistré.</p>
-		<div id="dx-liste"></div>
-		<p class="actions"><button type="button" class="annuler">Annuler</button> <button type="button" id="dx-accueil">Aller à l’accueil</button> <button type="button" id="dx-creer" class="principal">Créer un texte...</button></p>
+		<p class="ligne"><label for="dx-texte">Texte</label> <select id="dx-texte"></select></p>
+		<p class="actions"><button type="button" class="annuler">Annuler</button> <button type="button" id="dx-accueil">Aller à l’accueil</button> <button type="button" id="dx-creer">Créer un texte...</button> <button type="submit" id="dx-ouvrir" class="principal">Ouvrir</button></p>
 	</form>
 </dialog>
 

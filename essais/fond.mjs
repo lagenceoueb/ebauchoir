@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { copie, erreurs, fermer, lire, lister, page, photo, sauve } from './page.mjs';
+import { choisirTexte, copie, erreurs, fermer, lire, lister, page, photo, sauve } from './page.mjs';
 
 const T = `${ process.env.ATELIER }/Outil d'écriture/La haie`;
 const Q = 'La haie coupe-t-elle le vent';
@@ -137,7 +137,7 @@ await page.setViewportSize( { width: 400, height: 800 } );
 assert.ok( await page.evaluate( () => document.documentElement.scrollWidth <= innerWidth ) );
 await page.setViewportSize( { width: 1366, height: 768 } );
 await page.reload();
-await page.click( '#choix-liste button:has-text("La haie")' );
+await choisirTexte( 'La haie' );
 await page.click( '#recherches-liste button' );
 assert.equal( await page.textContent( '#scene-titre' ), Q );
 await page.click( '#changer-texte' );
