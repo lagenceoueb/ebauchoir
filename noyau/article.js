@@ -116,7 +116,7 @@ function enLigne( texte ) {
 	const poser = ( html ) => `\uE000${ gardes.push( html ) - 1 }\uE001`;
 	const net = texte
 		.replace( /(`+)(.+?)\1/g, ( t, s, code ) => poser( `<code>${ pourHtml( code.trim() ) }</code>` ) )
-		.replace( /\\([\\*_[\]#`>~-])/g, ( t, c ) => poser( pourHtml( c ) ) )
+		.replace( /\\([\\*_[\]#`<>~$%=.)+-])/g, ( t, c ) => poser( pourHtml( c ) ) )
 		.replace( LIEN, ( t, image, nom, cible ) => {
 			if ( ! adresseSure( cible ) ) {
 				return image ? '' : nom;

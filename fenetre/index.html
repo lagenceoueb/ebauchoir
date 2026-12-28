@@ -73,6 +73,10 @@
 		<h3>La documentation</h3>
 		<p>Le bouton « Documentation » cherche dans toutes les notes du coffre et les affiche à côté du texte. « Rattacher à ce texte » garde la note sous la main, « Rattacher à cette scène » la montre avec cette scène. L’outil enregistre un lien : la note reste à sa place, et vous la corrigez dans Obsidian.</p>
 		<p>S’il manque quelque chose, « Chercher hors du coffre » lance les mêmes mots sur les sites que vous cochez. Cochez les résultats utiles : chacun devient une note, « à vérifier » tant que vous ne l’avez pas lue. Pour les sites ouverts dans un onglet, « Créer une fiche » garde le lien, un extrait et ce que vous en retenez. Tout va dans « Dossier », à côté des scènes, ou dans « Sources » pour un article ou un essai.</p>
+		<h3>Garder des passages</h3>
+		<p>Dans une note affichée à droite, sélectionnez une phrase, ajoutez une remarque si vous le voulez, puis cliquez sur « Garder ce passage ». Il reste surligné quand vous rouvrez la note. Votre note d’origine n’est pas modifiée : le surlignage se voit seulement ici.</p>
+		<p>Chaque document lu a sa note, « Passages, » suivi de son titre, dans « Dossier », ou dans « Sources » pour un article ou un essai. Vous la lisez aussi dans Obsidian. « Mettre dans le texte », ou « Citer », écrit le passage au curseur avec son origine. Dans une nouvelle ou un roman, l’origine est un commentaire qui ne sort pas dans le tapuscrit.</p>
+		<p>Dans les résultats d’une recherche hors du coffre, sélectionnez une phrase du résumé : l’outil crée la note du document et y rattache le passage. Pour une page ouverte dans un autre onglet, collez d’abord l’extrait dans « Créer une fiche ».</p>
 		<h3>Le tableau blanc</h3>
 		<p>Le tableau blanc se construit pendant que vous écrivez. Une scène créée, un fil noté, un point à trancher, une note de documentation : chacun reçoit sa carte. Pour un article, ce sont la thèse, les parties et les sources, avec les recherches pour un article de fond. « Tableau blanc » l’affiche en entier. Dans le tableau, « Mettre à côté du texte » le garde près de votre page, « Afficher en entier » l’agrandit, « Fermer le tableau » le range.</p>
 		<p>Déplacez les cartes, reliez-les, ouvrez une scène d’un double-clic. L’outil laisse en place une carte que vous avez déplacée, ne réécrit pas une carte que vous avez modifiée et ne remet pas une carte supprimée. « Ajouter ce qui manque » les remet toutes. Le tableau est un fichier .canvas, un format ouvert qu’Obsidian lit et modifie aussi.</p>
@@ -213,6 +217,12 @@
 			</details>
 			<p><button type="button" id="doc-creer">Créer une fiche...</button></p>
 			<div id="doc-vue" tabindex="-1"></div>
+			<form id="doc-passage" class="barre" aria-label="Passage sélectionné" hidden>
+				<p id="doc-passage-texte"></p>
+				<p class="champ"><label for="doc-remarque">Remarque (facultatif)</label> <textarea id="doc-remarque" rows="1" lang="fr"></textarea></p>
+				<p id="doc-passage-erreur" class="erreur" role="alert"></p>
+				<button type="submit" id="doc-passage-garder" class="principal">Garder ce passage</button>
+			</form>
 			<div id="doc-dessin" hidden><img class="dessin" src="dessins/livre.svg" alt="" width="71" height="80"></div>
 		</aside>
 	</div>

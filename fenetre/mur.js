@@ -709,10 +709,19 @@ export class MurAffiche {
 		return this.ajouterFichiers( [ fichier ?? chemin ], 340, 240, fichier === null ? '' : this.prefixe );
 	}
 
-	async ajouterFichiers( liste, width, height, prefixe = this.prefixe ) {
+	/* Pose une carte de texte. */
+	poserTexte( text ) {
+		return this.ajouterCartes( [ { type: 'text', text } ], 340, 240 );
+	}
+
+	ajouterFichiers( liste, width, height, prefixe = this.prefixe ) {
+		return this.ajouterCartes( liste.map( ( fichier ) => ( { type: 'file', file: prefixe + fichier } ) ), width, height );
+	}
+
+	async ajouterCartes( liste, width, height ) {
 		this.noter();
-		for ( const fichier of liste ) {
-			const n = { id: nouvelId(), ...this.place( width, height ), type: 'file', file: prefixe + fichier };
+		for ( const carte of liste ) {
+			const n = { id: nouvelId(), ...this.place( width, height ), ...carte };
 			this.donnees.nodes.push( n );
 			this.choix = n;
 		}

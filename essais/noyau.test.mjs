@@ -8,6 +8,7 @@ import { blocs, compter, portions, typographier } from '../noyau/texte.js';
 import { lireMur, manquants, suivre } from '../noyau/mur.js';
 import { intituler, lireChapitre, regrouper } from '../noyau/roman.js';
 import { bibliographie, citations, deployer, ecrireCitation } from '../noyau/essai.js';
+import { ecrirePassage, enUneLigne, lirePassages, memePassage, remplacerPassage } from '../noyau/passages.js';
 import { tapuscrire } from '../noyau/tapuscrit.js';
 
 const brut = "---\r\ntype: scène\r\nordre: 3\r\na_trancher: 'Âge : l''an'\r\ndossier: []\r\n---\r\n\r\nUn.\r\nDeux.\r\n";
@@ -211,4 +212,17 @@ test( 'les citations deviennent des notes de bas de page et une bibliographie', 
 	assert.equal( doc.match( /<w:footnoteReference /g ).length, 3 );
 	assert.ok( doc.includes( 'word/footnotes.xml' ) && doc.includes( 'Avis personnel.' ) && doc.includes( 'Bibliographie' ) && ! doc.includes( '^[' ) );
 	assert.ok( ! new TextDecoder().decode( tapuscrire( [ 'A.' ], { titre: 'T', police: 'Arial', corps: 11, interligne: 2 } ) ).includes( 'footnotes.xml' ) );
+} );
+
+test( 'un passage gardé se relit tel quel, et se retire sans toucher au reste', () => {
+	const texte = '# 5 * 3 [a] <b> ==x== %%y%% \\ $z$\n- item\n1. un';
+	const corps = `Mon mot.\n\n${ ecrirePassage( texte, '> note\n\n- a' ) }\n${ ecrirePassage( 'Deux.' ) }\n## Mes notes\n\nLibre.\n`;
+	const [ un, deux ] = lirePassages( corps );
+	assert.equal( un.texte, texte );
+	assert.equal( un.remarque, '> note\n\n- a' );
+	assert.deepEqual( [ deux.texte, deux.remarque ], [ 'Deux.', '' ] );
+	assert.equal( remplacerPassage( corps, un, '' ), 'Mon mot.\n\n> Deux.\n\n## Mes notes\n\nLibre.\n' );
+	assert.equal( remplacerPassage( '> A\n', lirePassages( '> A\n' )[ 0 ], ecrirePassage( 'A', 'b' ) ), '> A\n\nb\n' );
+	assert.equal( memePassage( 'a\u00A0b\nc', 'a b c' ), true );
+	assert.equal( portions( enUneLigne( texte ) ).map( ( p ) => p.t ).join( '' ), texte.replaceAll( '\n', ' ' ) );
 } );
