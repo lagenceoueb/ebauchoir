@@ -155,9 +155,9 @@ export async function chercherSite( site, mots ) {
 	return ( await demander( 'GET', `recherche/${ site }`, { chemin: mots } ) ).json();
 }
 
-/* La version publiée sur GitHub si elle est plus récente, sinon rien. */
-export async function versionPubliee() {
-	return ( await ( await demander( 'GET', 'mise-a-jour' ) ).json() ).nouvelle;
+/* La version publiée sur GitHub si elle est plus récente, sinon rien. Avec « maintenant », GitHub est interrogé sans attendre. */
+export async function versionPubliee( maintenant = false ) {
+	return ( await ( await demander( 'GET', maintenant ? 'mise-a-jour?maintenant' : 'mise-a-jour' ) ).json() ).nouvelle;
 }
 
 export function installerVersion() {

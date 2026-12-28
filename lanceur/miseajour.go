@@ -99,14 +99,15 @@ func (m *miseAJour) demander(ctx context.Context, adresse string) (*http.Respons
 	return r, nil
 }
 
-// Donne la version publiée si elle est plus récente que celle-ci, sinon rien. La réponse sert six heures.
-func (m *miseAJour) chercher(ctx context.Context) (*publication, error) {
+// Donne la version publiée si elle est plus récente que celle-ci, sinon rien. La réponse sert six heures, sauf si la page redemande.
+func (m *miseAJour) chercher(ctx context.Context, maintenant bool) (*publication, error) {
 	m.verrou.Lock()
 	defer m.verrou.Unlock()
-	if numeroVersion.FindString(version) == "" || time.Now().Before(m.jusque) {
+	if numeroVersion.FindString(version) == "" || !maintenant && time.Now().Before(m.jusque) {
 		return m.lue, nil
 	}
-	m.lue, m.jusque = nil, time.Now().Add(validiteEchec)
+	// Si GitHub ne répond pas, une version déjà connue reste proposée.
+	m.jusque = time.Now().Add(validiteEchec)
 	ctx, fin := context.WithTimeout(ctx, 10*time.Second)
 	defer fin()
 	r, err := m.demander(ctx, m.api)
@@ -116,6 +117,7 @@ func (m *miseAJour) chercher(ctx context.Context) (*publication, error) {
 	defer r.Body.Close()
 	// Aucune version publiée.
 	if r.StatusCode == http.StatusNotFound {
+		m.lue = nil
 		return nil, nil
 	}
 	contenu, err := io.ReadAll(io.LimitReader(r.Body, 2<<20))
@@ -126,7 +128,7 @@ func (m *miseAJour) chercher(ctx context.Context) (*publication, error) {
 	if err != nil {
 		return nil, err
 	}
-	m.jusque = time.Now().Add(validiteReussi)
+	m.lue, m.jusque = nil, time.Now().Add(validiteReussi)
 	if plusRecente(p.Version, version) {
 		m.lue = p
 	}
@@ -159,7 +161,7 @@ func (m *miseAJour) lire(contenu []byte) (*publication, error) {
 
 // Télécharge l’installateur, compare son empreinte à celle que GitHub publie, puis le lance. Il arrêtera ce programme.
 func (m *miseAJour) installer(ctx context.Context) error {
-	p, err := m.chercher(ctx)
+	p, err := m.chercher(ctx, false)
 	if err != nil {
 		return err
 	}
@@ -223,7 +225,7 @@ func telecharger(source io.Reader, chemin, empreinte string) error {
 func (m *miseAJour) servir(w http.ResponseWriter, q *http.Request) {
 	switch q.Method + " " + q.URL.Path {
 	case "GET /api/mise-a-jour":
-		p, err := m.chercher(q.Context())
+		p, err := m.chercher(q.Context(), q.URL.Query().Has("maintenant"))
 		if err != nil {
 			refuser(w, http.StatusBadGateway, err.Error())
 			return

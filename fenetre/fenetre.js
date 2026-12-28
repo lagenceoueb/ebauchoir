@@ -1574,17 +1574,48 @@ $( 'dx-accueil' ).addEventListener( 'click', async () => {
 /* Mise à jour */
 
 let publiee = null;
+let versionOuverte = '';
+let installation = false;
+
+const direVersion = () => publiee.installer ? 'Ébauchoir enregistre vos textes, télécharge la version, s’arrête un instant, puis revient à l’accueil. Vos réglages restent en place.' : 'Téléchargez-la sur GitHub, puis remplacez l’ancien programme.';
+
+function montrerVersion() {
+	$( 'maj' ).hidden = ! publiee;
+	if ( publiee ) {
+		$( 'maj-titre' ).textContent = `La version ${ publiee.version } est disponible`;
+		$( 'maj-etat' ).textContent = direVersion();
+		$( 'maj-installer' ).hidden = ! publiee.installer;
+		$( 'maj-page' ).href = $( 'dj-page' ).href = publiee.page;
+	}
+}
 
 async function annoncerVersion() {
 	// Sans réseau, l’outil marche comme d’habitude : rien à signaler.
 	publiee = await versionPubliee().catch( () => null );
-	$( 'maj' ).hidden = ! publiee;
-	if ( publiee ) {
-		$( 'maj-titre' ).textContent = `La version ${ publiee.version } est disponible`;
-		$( 'maj-etat' ).textContent = publiee.installer ? 'Ébauchoir la télécharge, s’arrête un instant, puis revient ici. Vos textes et vos réglages restent en place.' : 'Téléchargez-la sur GitHub, puis remplacez l’ancien programme.';
-		$( 'maj-installer' ).hidden = ! publiee.installer;
-		$( 'maj-page' ).href = publiee.page;
+	montrerVersion();
+}
+
+/* Demandée par l’auteur, la recherche interroge GitHub tout de suite et donne toujours une réponse. */
+async function chercherVersion() {
+	const dire = ( t ) => {
+		$( 'dj-etat' ).textContent = t;
+	};
+	$( 'dj-page' ).hidden = $( 'dj-installer' ).hidden = true;
+	dire( 'Recherche...' );
+	$( 'dialogue-maj' ).showModal();
+	try {
+		publiee = await versionPubliee( true );
+	} catch ( erreur ) {
+		dire( erreur.name === 'NetworkError' ? erreur.message : `La recherche n’a pas abouti. Vérifiez votre connexion, puis recommencez dans quelques minutes. (${ erreur.message })` );
+		return;
 	}
+	montrerVersion();
+	$( 'dj-page' ).hidden = ! publiee;
+	$( 'dj-installer' ).hidden = ! publiee?.installer;
+	dire( publiee ? `La version ${ publiee.version } est disponible. ${ direVersion() }` : `Ébauchoir est à jour. La version ${ versionOuverte } est la dernière publiée.` );
+}
+for ( const bouton of document.querySelectorAll( '.chercher-maj' ) ) {
+	bouton.addEventListener( 'click', chercherVersion );
 }
 
 /* Les autres onglets d’Ébauchoir enregistrent leur texte avant l’arrêt du programme. */
@@ -1609,12 +1640,18 @@ async function ongletsPrets() {
 	return reponses.pret === reponses.attendre;
 }
 
-$( 'maj-installer' ).addEventListener( 'click', async () => {
-	const dire = ( t ) => {
-		$( 'maj-etat' ).textContent = t;
-	};
-	$( 'maj-installer' ).disabled = true;
+/* Pendant l’installation, la fenêtre reste ouverte : rien ne se tape dans un texte que la page va fermer. */
+async function installer( dire ) {
+	installation = true;
+	const boutons = [ 'maj-installer', 'dj-installer', 'dj-fermer' ].map( $ );
+	boutons.forEach( ( b ) => {
+		b.disabled = true;
+	} );
 	try {
+		if ( projet && ! await quitterTexte() ) {
+			dire( 'Votre texte n’est pas enregistré, la mise à jour attend. Fermez cette fenêtre, cliquez sur « Enregistrer », puis recommencez.' );
+			return;
+		}
 		if ( ! await ongletsPrets() ) {
 			dire( 'Un texte ouvert dans un autre onglet n’est pas enregistré. Enregistrez-le, puis recommencez.' );
 			return;
@@ -1634,9 +1671,18 @@ $( 'maj-installer' ).addEventListener( 'click', async () => {
 	} catch ( erreur ) {
 		dire( `La mise à jour n’a pas été installée. L’ancienne version reste en place. Recommencez plus tard. (${ erreur.message })` );
 	} finally {
-		$( 'maj-installer' ).disabled = false;
+		installation = false;
+		boutons.forEach( ( b ) => {
+			b.disabled = false;
+		} );
 	}
-} );
+}
+for ( const lieu of [ 'maj', 'dj' ] ) {
+	$( `${ lieu }-installer` ).addEventListener( 'click', () => installer( ( t ) => {
+		$( `${ lieu }-etat` ).textContent = t;
+	} ) );
+}
+$( 'dialogue-maj' ).addEventListener( 'cancel', ( e ) => installation && e.preventDefault() );
 
 function signalerSaisie() {
 	modifiee = true;
@@ -2091,6 +2137,7 @@ essayer( async () => {
 	for ( const e of document.querySelectorAll( '.version' ) ) {
 		e.textContent = `Version ${ etat.version }`;
 	}
+	versionOuverte = etat.version;
 	surveillerVersion( etat.version );
 	annoncerVersion();
 	if ( etat.dernier && ! etat.dernier.atelier ) {

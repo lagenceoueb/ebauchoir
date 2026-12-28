@@ -34,7 +34,7 @@ Une page seule n’a pas le droit d’enregistrer dans un dossier avec Firefox. 
 
 Sous Windows, fermer l’onglet n’arrête pas Ébauchoir : l’icône rouvre la page, « Quitter » arrête le programme.
 
-À partir de la 0.14.0, l’accueil signale chaque nouvelle version publiée sur GitHub. Sous Windows, « Mettre à jour » enregistre les textes ouverts, télécharge l’installateur, compare son empreinte SHA-256 à celle que GitHub publie, puis l’installe. Sous macOS et Linux, un lien mène au téléchargement.
+À partir de la 0.14.0, l’accueil signale chaque nouvelle version publiée sur GitHub. Il pose la question toutes les six heures au plus : « Rechercher une mise à jour », en haut de l’écran, la pose tout de suite. Sous Windows, « Mettre à jour » enregistre les textes ouverts, télécharge l’installateur, compare son empreinte SHA-256 à celle que GitHub publie, puis l’installe. Sous macOS et Linux, un lien mène au téléchargement.
 
 Pour mettre à jour à la main sous Windows, double-cliquer sur le nouveau fichier « Installer-Ebauchoir ». Il arrête l’ancienne version et la remplace. Les textes et les réglages ne bougent pas. Pour désinstaller : « Paramètres », « Applications », « Applications installées », « Ébauchoir ».
 

@@ -61,14 +61,21 @@ await page.reload();
 
 // La mise à jour : signalée, installée, puis la page revient. GitHub est joué par l’essai.
 let demandee = false;
+let enPanne = false;
+let rien = true;
+let sortie = false;
 let installee = false;
 const pubEn = { nouvelle: { version: '99.0.0', page: 'https://github.com/lagenceoueb/ebauchoir/releases/tag/v99.0.0', installer: true } };
-await page.route( '**/api/mise-a-jour', ( r ) => {
+await page.route( /\/api\/mise-a-jour(\?maintenant)?$/, ( r ) => {
+	if ( enPanne ) {
+		return r.fulfill( { status: 502, json: { erreur: 'GitHub ne répond pas' } } );
+	}
 	if ( r.request().method() === 'POST' ) {
 		demandee = true;
 		return r.fulfill( { json: {} } );
 	}
-	return r.fulfill( { json: installee ? { nouvelle: null } : pubEn } );
+	// Comme le lanceur : sans « maintenant », la réponse d’avant sert encore.
+	return r.fulfill( { json: installee || ! sortie && ! r.request().url().endsWith( '?maintenant' ) || rien ? { nouvelle: null } : pubEn } );
 } );
 await page.route( '**/api/etat', async ( r ) => {
 	const reponse = await r.fetch();
@@ -76,6 +83,34 @@ await page.route( '**/api/etat', async ( r ) => {
 	installee ||= demandee;
 	return r.fulfill( { json: { ...etat, version: installee ? '99.0.0' : etat.version } } );
 } );
+await page.reload();
+
+// La recherche demandée répond toujours : à jour, en panne, ou nouvelle version.
+const etatMaj = ( motif ) => page.waitForFunction( ( m ) => new RegExp( m ).test( document.querySelector( '#dj-etat' ).textContent ), motif );
+await page.click( '#accueil .chercher-maj' );
+await etatMaj( 'est à jour. La version' );
+assert.ok( ! await page.isVisible( '#dj-installer' ) );
+await page.click( '#dj-fermer' );
+await choisirTexte( 'Second' );
+await titre( 'Second' );
+enPanne = true;
+await page.click( '#atelier .chercher-maj' );
+await etatMaj( 'n’a pas abouti.*GitHub ne répond pas' );
+await page.click( '#dj-fermer' );
+enPanne = rien = false;
+
+// Depuis un texte ouvert, ce qui vient d’être tapé est enregistré avant l’installation.
+await page.locator( '#formulaire textarea' ).first().fill( 'Tapé avant la mise à jour' );
+await page.click( '#atelier .chercher-maj' );
+await etatMaj( '99.0.0 est disponible' );
+await photo( 'recherche-maj' );
+await page.click( '#dj-installer' );
+await page.waitForFunction( () => document.querySelector( '.version' ).textContent.includes( '99.0.0' ), null, { timeout: 15000 } );
+assert.ok( demandee && await page.isVisible( '#accueil' ) );
+assert.match( ( await lire( `${ T }/Second/Fiche du texte.md` ) ).toString(), /Tapé avant la mise à jour/ );
+demandee = installee = false;
+sortie = true;
+
 await page.reload();
 await page.waitForSelector( '#maj:not([hidden])' );
 assert.match( await page.textContent( '#maj-titre' ), /99\.0\.0 est disponible/ );

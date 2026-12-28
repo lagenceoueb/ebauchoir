@@ -1,5 +1,9 @@
 # Journal des versions
 
+## 0.18.0, 28 décembre 2026
+
+- « Rechercher une mise à jour », en haut de l’écran, interroge GitHub tout de suite, à l’accueil comme pendant l’écriture. Plus besoin de quitter Ébauchoir pour voir une nouvelle version.
+
 ## 0.17.0, 28 décembre 2026
 
 - Les textes se choisissent dans une liste déroulante, rangés par dossier, à l’accueil et dans « Changer de texte ».

@@ -60,6 +60,50 @@ func TestInstallerLaVersionPubliee(t *testing.T) {
 	}
 }
 
+func TestRedemanderAGitHub(t *testing.T) {
+	avant := version
+	version = "0.13.1"
+	defer func() { version = avant }()
+	etiquette, demandes := "v0.13.1", 0
+	site := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, q *http.Request) {
+		demandes++
+		if etiquette == "" {
+			w.WriteHeader(http.StatusForbidden)
+			return
+		}
+		fmt.Fprintf(w, `{"tag_name":%q}`, etiquette)
+	}))
+	defer site.Close()
+	m := &miseAJour{api: site.URL, client: site.Client()}
+	trouver := func(maintenant bool) string {
+		p, err := m.chercher(context.Background(), maintenant)
+		if err != nil {
+			return "erreur"
+		}
+		if p == nil {
+			return ""
+		}
+		return p.Version
+	}
+	for _, etape := range []struct {
+		publiee    string
+		maintenant bool
+		reponse    string
+		demandes   int
+	}{
+		{"v0.13.1", false, "", 1},
+		{"v0.14.0", false, "", 1},
+		{"v0.14.0", true, "0.14.0", 2},
+		{"", true, "erreur", 3},
+		{"", false, "0.14.0", 3},
+	} {
+		etiquette = etape.publiee
+		if r := trouver(etape.maintenant); r != etape.reponse || demandes != etape.demandes {
+			t.Errorf("%+v : %q, %d demandes", etape, r, demandes)
+		}
+	}
+}
+
 func TestResterChezGitHub(t *testing.T) {
 	for adresse, oui := range map[string]bool{"https://release-assets.githubusercontent.com/a": true, "http://github.com/a": false, "https://githubusercontent.com.exemple.test/a": false} {
 		q, _ := http.NewRequest("GET", adresse, nil)
