@@ -16,11 +16,12 @@
 			<h1>Ébauchoir</h1>
 			<p>De Croisset à Médan, un atelier pour écrire</p>
 		</hgroup>
+		<button type="button" class="chercher-maj">Rechercher une mise à jour</button>
 		<img class="dessin" src="dessins/crayon.svg" alt="" width="63" height="88">
 	</div>
 	<p>Logiciel d’écriture polyvalent : nouvelles, articles, romans, essais. Documentation et tableau blanc inclus. Compatible Markdown, options de synchronisation avec Obsidian, Quillpad et QuillNotePad.</p>
 	<p class="version aide"></p>
-	<p>Ce logiciel ouvre un dossier de l’atelier et enregistre vos textes dans leurs fichiers Markdown. Rien de vos textes ne part sur Internet, sauf les mots que vous cherchez sur un autre site. À l’accueil, le logiciel demande à GitHub si une nouvelle version est sortie.</p>
+	<p>Ce logiciel ouvre un dossier de l’atelier et enregistre vos textes dans leurs fichiers Markdown. Rien de vos textes ne part sur Internet, sauf les mots que vous cherchez sur un autre site. À l’accueil, ou quand vous le demandez, le logiciel cherche sur GitHub si une nouvelle version est sortie.</p>
 	<p class="actions">
 		<button type="button" id="rouvrir" hidden></button>
 		<button type="button" id="revenir" hidden>Revenir à mes textes</button>
@@ -66,6 +67,8 @@
 		</ol>
 		<h3>Passer d’un texte à l’autre</h3>
 		<p>« Changer de texte », à côté du titre, enregistre votre travail. Choisissez un texte dans la liste, puis cliquez sur « Ouvrir ». Vous pouvez aussi en créer un ou revenir à l’accueil. Un texte ajouté depuis Obsidian entre dans la liste quand vous revenez sur cette page.</p>
+		<h3>Mettre Ébauchoir à jour</h3>
+		<p>« Rechercher une mise à jour », en haut de l’écran, demande à GitHub si une nouvelle version est sortie. « Mettre à jour » enregistre votre texte, installe la version, puis revient à l’accueil.</p>
 		<h3>L’écran</h3>
 		<p>Un texte s’ouvre en plein écran. La touche Échap en sort jusqu’à la prochaine ouverture. Si une petite fenêtre est ouverte, un second appui la ferme. Le bouton « Plein écran » en sort aussi, et l’outil retient ce choix. La page ressemble à un carnet beige à points. À l’accueil, « Points du carnet » les retire ou les remet.</p>
 		<p>Les cinq points de « Luminosité » font passer la page du clair au sombre, à l’accueil comme pendant l’écriture. L’outil retient votre choix.</p>
@@ -110,6 +113,7 @@
 			<h1 id="titre-texte"></h1>
 			<button type="button" id="changer-texte">Changer de texte...</button>
 			<span class="tons" role="radiogroup" aria-labelledby="tons-texte"><span id="tons-texte">Luminosité</span> <label title="Clair"><input type="radio" name="tons-texte" value="clair"><span class="invisible">Clair</span></label> <label title="Moins clair"><input type="radio" name="tons-texte" value="moins-clair"><span class="invisible">Moins clair</span></label> <label title="Gris clair"><input type="radio" name="tons-texte" value="gris-clair"><span class="invisible">Gris clair</span></label> <label title="Gris"><input type="radio" name="tons-texte" value="gris"><span class="invisible">Gris</span></label> <label title="Sombre"><input type="radio" name="tons-texte" value="sombre"><span class="invisible">Sombre</span></label> <span class="nom" aria-hidden="true"></span></span>
+			<button type="button" class="chercher-maj">Rechercher une mise à jour</button>
 		</div>
 		<div class="actions">
 			<button type="button" id="voir-mur" aria-pressed="false">Tableau blanc</button>
@@ -333,6 +337,13 @@
 		<p id="dd-erreur" class="erreur" role="alert"></p>
 		<p class="actions"><button type="button" value="annuler" class="annuler">Annuler</button> <button type="submit" id="dd-ouvrir" class="principal"></button></p>
 	</form>
+</dialog>
+
+<dialog id="dialogue-maj" aria-labelledby="dj-titre">
+	<h2 id="dj-titre">Mise à jour</h2>
+	<p id="dj-etat" role="status"></p>
+	<p><a id="dj-page" target="_blank" rel="noreferrer">Voir la version sur GitHub (nouvel onglet)</a></p>
+	<p class="actions"><button type="button" id="dj-fermer" class="annuler">Fermer</button> <button type="button" id="dj-installer" class="principal">Mettre à jour</button></p>
 </dialog>
 
 <dialog id="dialogue-textes" aria-labelledby="dx-titre">

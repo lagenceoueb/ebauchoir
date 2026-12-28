@@ -120,6 +120,8 @@ button.principal:hover { text-decoration: underline; }
 hgroup h1 { font-size: 1.75rem; line-height: 1.2; }
 hgroup p { margin-top: .25rem; font-style: italic; }
 .tete-accueil { display: flex; gap: 1rem; justify-content: space-between; align-items: end; }
+.tete-accueil .chercher-maj { margin-left: auto; }
+#dialogue-maj a { color: var(--accent); }
 .dessin { display: block; flex: none; }
 #doc-dessin, #page-vide .dessin { margin-top: .75rem; }
 [data-theme="sombre"] .dessin, [data-theme="gris"] .dessin { box-sizing: content-box; padding: .375rem; border-radius: .5rem; background: #f8f8f8; }
