@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'SOMME_STYLE'; script-src 'SOMME_SCRIPT'; img-src data: blob:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ébauchoir</title>
+<link rel="icon" href="data:,">
+<style>/* STYLE */</style>
+</head>
+<body>
+
+<main id="accueil" class="accueil">
+	<div class="tete-accueil">
+		<hgroup>
+			<h1>Ébauchoir</h1>
+			<p>De Croisset à Médan, un atelier pour écrire</p>
+		</hgroup>
+		<img class="dessin" src="dessins/crayon.svg" alt="" width="63" height="88">
+	</div>
+	<p>Logiciel d’écriture polyvalent : nouvelles, articles, romans, essais. Documentation et tableau blanc inclus. Compatible Markdown, options de synchronisation avec Obsidian, Quillpad et QuillNotePad.</p>
+	<p class="version aide"></p>
+	<p>Ce logiciel ouvre un dossier de l’atelier et enregistre vos textes dans leurs fichiers Markdown. Rien de vos textes ne part sur Internet, sauf les mots que vous cherchez sur un autre site. À l’accueil, le logiciel demande à GitHub si une nouvelle version est sortie.</p>
+	<p class="actions">
+		<button type="button" id="rouvrir" hidden></button>
+		<button type="button" id="revenir" hidden>Revenir à mes textes</button>
+		<button type="button" id="ouvrir">Changer d’emplacement...</button>
+		<button type="button" id="sombre" aria-pressed="false">Affichage sombre</button>
+		<button type="button" id="points" aria-pressed="true">Points du carnet</button>
+		<button type="button" id="quitter">Quitter</button>
+	</p>
+	<section id="maj" aria-labelledby="maj-titre" hidden>
+		<h2 id="maj-titre"></h2>
+		<p id="maj-etat" role="status"></p>
+		<p class="actions"><button type="button" id="maj-installer" class="principal">Mettre à jour</button> <a id="maj-page" target="_blank" rel="noreferrer">Voir la version sur GitHub (nouvel onglet)</a></p>
+	</section>
+	<p id="lieu-ouvert" class="aide" hidden></p>
+	<section id="choix" hidden>
+		<h2>Choisir un texte</h2>
+		<p class="actions"><button type="button" id="nouveau-texte" class="principal">Créer un texte...</button></p>
+		<p id="choix-vide">Aucun texte dans ce dossier pour l’instant.</p>
+		<div id="choix-liste"></div>
+	</section>
+	<p id="accueil-erreur" class="erreur" role="alert"></p>
+	<section id="guide" class="guide" aria-labelledby="guide-titre">
+		<h2 id="guide-titre">Mode d’emploi</h2>
+		<svg viewBox="0 0 680 300" role="img" aria-label="Dessin de la fenêtre : le plan à gauche, la scène au centre, les repères à droite, l’export en haut à droite. Les numéros renvoient à la liste.">
+			<rect class="g-cadre" x="1" y="1" width="678" height="298" rx="8"/>
+			<path class="g-trait" d="M1 44H679M170 44V299M510 44V299"/>
+			<text class="g-fort" x="16" y="28">Titre du texte</text>
+			<rect class="g-bouton" x="526" y="10" width="106" height="25" rx="5"/><text class="g-clair" x="579" y="27">Exporter</text>
+			<text class="g-fort" x="16" y="72">Plan</text>
+			<rect class="g-actif" x="10" y="84" width="150" height="28" rx="5"/><text x="20" y="103">1. Scène</text><text x="20" y="135">2. Scène</text><text x="20" y="167">3. Scène</text>
+			<text class="g-fort" x="200" y="72">Scène</text>
+			<rect class="g-cadre" x="186" y="92" width="308" height="158" rx="5"/><rect class="g-ligne" x="200" y="112" width="270" height="6" rx="3"/><rect class="g-ligne" x="200" y="130" width="270" height="6" rx="3"/><rect class="g-ligne" x="200" y="148" width="170" height="6" rx="3"/><rect class="g-ligne" x="200" y="178" width="270" height="6" rx="3"/><rect class="g-ligne" x="200" y="196" width="270" height="6" rx="3"/><rect class="g-ligne" x="200" y="214" width="120" height="6" rx="3"/>
+			<text x="186" y="280">Signes et mots</text>
+			<text class="g-fort" x="526" y="72">Repères</text><text x="526" y="103">Fils</text><text x="526" y="135">À trancher</text><text x="526" y="167">Faits</text>
+			<circle class="g-pastille" cx="146" cy="67" r="13"/><text class="g-numero" x="146" y="72">1</text><circle class="g-pastille" cx="474" cy="67" r="13"/><text class="g-numero" x="474" y="72">2</text><circle class="g-pastille" cx="474" cy="275" r="13"/><text class="g-numero" x="474" y="280">3</text><circle class="g-pastille" cx="655" cy="67" r="13"/><text class="g-numero" x="655" y="72">4</text><circle class="g-pastille" cx="655" cy="23" r="13"/><text class="g-numero" x="655" y="28">5</text>
+		</svg>
+		<ol>
+			<li>Le plan range les scènes. Cliquez sur l’une d’elles pour l’ouvrir. « Monter » et « Descendre » changent son rang.</li>
+			<li>La scène s’écrit au centre. « Mettre en chute » retire le passage sélectionné et le garde dans « Chutes ».</li>
+			<li>L’enregistrement se fait deux secondes après la dernière touche, ou avec Ctrl + S.</li>
+			<li>Les repères rappellent les fils, les points à trancher et les faits de la scène.</li>
+			<li>L’export crée un tapuscrit DOCX dans « Sorties », à côté des scènes.</li>
+		</ol>
+		<h3>Passer d’un texte à l’autre</h3>
+		<p>« Changer de texte », à côté du titre, enregistre votre travail puis montre vos autres textes. Vous pouvez aussi en créer un ou revenir à l’accueil.</p>
+		<h3>L’écran</h3>
+		<p>Un texte s’ouvre en plein écran. La touche Échap en sort jusqu’à la prochaine ouverture. Si une petite fenêtre est ouverte, un second appui la ferme. Le bouton « Plein écran » en sort aussi, et l’outil retient ce choix. La page ressemble à un carnet beige à points. À l’accueil, « Points du carnet » les retire ou les remet, et « Affichage sombre » change les couleurs.</p>
+		<h3>Remplir la fiche</h3>
+		<p>Un texte neuf s’ouvre sur sa fiche à remplir. Répondez dans l’ordre que vous voulez : rien n’est obligatoire. La fiche et la continuité restent en haut du plan, sous « Préparation ». Leurs réponses vont dans les notes d’Obsidian.</p>
+		<h3>La documentation</h3>
+		<p>Le bouton « Documentation » cherche dans toutes les notes du coffre et les affiche à côté du texte. « Rattacher à ce texte » garde la note sous la main, « Rattacher à cette scène » la montre avec cette scène. L’outil enregistre un lien : la note reste à sa place, et vous la corrigez dans Obsidian.</p>
+		<p>S’il manque quelque chose, « Chercher hors du coffre » lance les mêmes mots sur les sites que vous cochez. Cochez les résultats utiles : chacun devient une note, « à vérifier » tant que vous ne l’avez pas lue. Pour les sites ouverts dans un onglet, « Créer une fiche » garde le lien, un extrait et ce que vous en retenez. Tout va dans « Dossier », à côté des scènes, ou dans « Sources » pour un article ou un essai.</p>
+		<h3>Le tableau blanc</h3>
+		<p>Le tableau blanc se construit pendant que vous écrivez. Une scène créée, un fil noté, un point à trancher, une note de documentation : chacun reçoit sa carte. Pour un article, ce sont la thèse, les parties et les sources, avec les recherches pour un article de fond. « Tableau blanc » l’affiche en entier. Dans le tableau, « Mettre à côté du texte » le garde près de votre page, « Afficher en entier » l’agrandit, « Fermer le tableau » le range.</p>
+		<p>Déplacez les cartes, reliez-les, ouvrez une scène d’un double-clic. L’outil laisse en place une carte que vous avez déplacée, ne réécrit pas une carte que vous avez modifiée et ne remet pas une carte supprimée. « Ajouter ce qui manque » les remet toutes. Le tableau est un fichier .canvas, un format ouvert qu’Obsidian lit et modifie aussi.</p>
+		<h3>Pour commencer</h3>
+		<p>Indiquez où sont vos textes : votre coffre Obsidian, puis un dossier. Avec les cases « par défaut », la page s’ouvrira là la fois suivante.</p>
+		<p>Le lanceur enregistre les fichiers pendant que vous écrivez. Sous Windows, il n’a pas de fenêtre et reste ouvert quand vous fermez l’onglet : l’icône d’Ébauchoir rouvre la page. À la fin, cliquez sur « Quitter », à l’accueil.</p>
+		<p>« Créer un texte » range chaque texte dans son dossier, à l’intérieur du sous-dossier de l’outil. Les textes déjà présents restent à leur place : si vous en ouvrez un, il s’enregistre là où il est. Pour l’essai, prenez une copie.</p>
+		<p>Si un texte manque dans la liste, regardez le dossier écrit au-dessus d’elle. « Changer d’emplacement » en ouvre un autre.</p>
+		<h3>Écrire un roman</h3>
+		<p>Le plan range les scènes par chapitre. Choisissez le chapitre d’une scène au-dessus de son texte : « Nouveau chapitre » en ouvre un à la suite. « Modifier le chapitre » change son titre ou sa place. Au bord d’un chapitre, « Monter » et « Descendre » font passer la scène dans le chapitre voisin.</p>
+		<p>Les personnages et les lieux ont leurs fiches, sous le plan. Les repères de la scène disent qui la perçoit, qui y est, où et quand, et suivent trois fils. Sur le tableau blanc, chaque chapitre a son étage. À l’export, chaque chapitre commence sur une page neuve, et vous pouvez n’en sortir qu’un.</p>
+		<h3>Écrire un essai</h3>
+		<p>Un essai a des chapitres, comme le roman, et des sources, comme l’article. Ses chapitres sont faits de sections. À droite, notez l’idée de la section, puis cliquez sur « Citer » sous une source : la citation se place au curseur, en note de bas de page, avec la page si vous l’avez indiquée.</p>
+		<p>Le tapuscrit numérote les notes, y écrit l’auteur, le titre et la date, et finit par la bibliographie. Complétez donc « Auteur » et « Date » dans chaque source. Pour une note sans source, tapez ^[votre note]. Cela marche dans tous les tapuscrits.</p>
+		<h3>Écrire un article</h3>
+		<p>L’article tient dans une seule note, « Article.md ». Une ligne qui commence par ## ouvre une partie, et le plan suit. Les sources sont des fiches : créez-les à droite, puis « Citer » pose le lien dans le texte. « Sortir pour le blog » prépare une copie pour WordPress.</p>
+		<h3>Écrire un article de fond</h3>
+		<p>Prenez ce format quand l’article demande des recherches. Sous le plan, « Créer une recherche » ouvre une fiche par question : ce que vous croyez avant de chercher, ce que vous trouvez, votre réponse. Les sources créées pendant qu’une recherche est ouverte s’y rattachent, sauf si vous décochez la case.</p>
+		<p>« Citer » place une note au curseur, avec la page si vous l’avez indiquée. « Sortir pour le blog » numérote les notes et ajoute la liste des sources. La fenêtre signale les recherches sans réponse et les sources citées que vous n’avez pas lues.</p>
+		<h3>Écrire pour le tapuscrit</h3>
+		<p>Chaque ligne non vide devient un paragraphe. Un tiret en début de ligne ouvre une réplique. Une ligne *** sépare deux passages. Les commentaires entre %% ne sortent pas.</p>
+		<h3>Ne rien perdre</h3>
+		<p>Avant la première modification de la séance, chaque scène est copiée dans « Versions ». Si son fichier change dans Obsidian pendant que vous écrivez, la page demande quel texte garder et copie l’autre.</p>
+	</section>
+</main>
+
+<div id="atelier" hidden>
+	<header>
+		<div class="titre">
+			<h1 id="titre-texte"></h1>
+			<button type="button" id="changer-texte">Changer de texte...</button>
+		</div>
+		<div class="actions">
+			<button type="button" id="voir-mur" aria-pressed="false">Tableau blanc</button>
+			<button type="button" id="voir-plan" aria-expanded="true" aria-controls="plan">Plan</button>
+			<button type="button" id="voir-reperes" aria-expanded="true" aria-controls="reperes">Repères</button>
+			<button type="button" id="voir-documentation" aria-expanded="false" aria-controls="documentation">Documentation</button>
+			<button type="button" id="plein-ecran" aria-pressed="false">Plein écran</button>
+			<button type="button" id="voir-guide">Mode d’emploi</button>
+			<button type="button" id="publier" class="article-seul principal" hidden>Sortir pour le blog...</button>
+			<button type="button" id="exporter" class="principal">Exporter le tapuscrit...</button>
+		</div>
+	</header>
+	<p id="alerte" class="erreur" role="alert"></p>
+	<div class="corps">
+	<div class="colonnes" id="colonnes">
+		<nav id="plan" aria-labelledby="plan-titre">
+			<h2>Préparation</h2>
+			<ul id="notes-liste"></ul>
+			<p><button type="button" id="creer-fiche" hidden>Créer la fiche du texte</button></p>
+			<h2 id="plan-titre">Plan</h2>
+			<ol id="plan-liste"></ol>
+			<div id="sans-place" hidden>
+				<h3>Sans place dans le plan</h3>
+				<ul id="sans-place-liste"></ul>
+			</div>
+			<button type="button" id="nouvelle-partie" class="article-seul" hidden>Ajouter une partie</button>
+			<button type="button" id="nouvelle-scene" class="recit-seul">Créer une scène...</button>
+			<div class="roman-seul fiches" hidden>
+				<h2>Personnages</h2>
+				<ul id="personnages-liste"></ul>
+				<button type="button" id="nouveau-personnage">Créer un personnage...</button>
+				<h2>Lieux</h2>
+				<ul id="lieux-liste"></ul>
+				<button type="button" id="nouveau-lieu">Créer un lieu...</button>
+			</div>
+			<div class="fond-seul fiches" hidden>
+				<h2>Recherches</h2>
+				<ul id="recherches-liste"></ul>
+				<button type="button" id="nouvelle-recherche">Créer une recherche...</button>
+			</div>
+			<p class="version aide"></p>
+		</nav>
+
+		<main id="page">
+			<div id="page-vide">
+				<h2>Aucune scène ouverte</h2>
+				<p>Choisissez une scène dans le plan, ou créez-en une.</p>
+				<img class="dessin" src="dessins/fauteuil.svg" alt="" width="88" height="80">
+			</div>
+			<div id="page-scene" hidden>
+				<div class="tete-scene">
+					<h2 id="scene-titre"></h2>
+					<div class="actions">
+						<label for="etat" id="etat-nom">État</label>
+						<select id="etat"></select>
+						<label for="chapitre" id="chapitre-nom">Chapitre</label>
+						<select id="chapitre"></select>
+						<button type="button" id="monter">Monter</button>
+						<button type="button" id="descendre">Descendre</button>
+						<button type="button" id="placer"></button>
+						<label for="contexte" id="contexte-nom">Contexte</label>
+						<select id="contexte"></select>
+						<label for="etape" id="etape-nom">Étape</label>
+						<select id="etape"></select>
+						<button type="button" id="couper">Mettre en chute</button>
+					</div>
+				</div>
+				<label for="texte" id="texte-nom" class="invisible"></label>
+				<textarea id="texte" spellcheck="true" lang="fr"></textarea>
+				<div id="formulaire" hidden>
+					<p><button type="button" id="trame">Ajouter la trame à remplir</button></p>
+					<div id="formulaire-champs"></div>
+				</div>
+				<div class="pied">
+					<p id="comptes"></p>
+					<p id="enregistrement"></p>
+					<button type="button" id="enregistrer">Enregistrer</button>
+				</div>
+			</div>
+		</main>
+
+		<aside id="reperes" aria-labelledby="reperes-titre">
+			<h2 id="reperes-titre">Repères</h2>
+			<div id="reperes-scene"></div>
+			<p class="sources-seul" hidden><button type="button" id="nouvelle-source">Créer une source...</button></p>
+			<details id="fiche" hidden>
+				<summary>Fiche du texte</summary>
+				<p><button type="button" id="remplir-fiche">Remplir la fiche</button></p>
+				<div id="fiche-texte" class="note"></div>
+			</details>
+		</aside>
+		<aside id="documentation" aria-labelledby="doc-titre" hidden>
+			<h2 id="doc-titre">Documentation</h2>
+			<form id="doc-recherche" role="search">
+				<label for="doc-mots">Chercher dans les notes du coffre</label>
+				<p class="ligne"><input type="text" id="doc-mots" autocomplete="off"> <button type="submit">Chercher</button></p>
+			</form>
+			<details id="doc-ailleurs">
+				<summary>Chercher hors du coffre</summary>
+				<fieldset>
+					<legend>Sites à interroger</legend>
+					<ul id="doc-sites"></ul>
+				</fieldset>
+				<p><button type="button" id="doc-ailleurs-chercher">Chercher sur ces sites</button></p>
+				<p id="doc-ailleurs-erreur" class="erreur" role="alert"></p>
+				<p class="aide">Seuls les mots cherchés partent, vers les sites cochés.</p>
+			</details>
+			<p><button type="button" id="doc-creer">Créer une fiche...</button></p>
+			<div id="doc-vue" tabindex="-1"></div>
+			<div id="doc-dessin" hidden><img class="dessin" src="dessins/livre.svg" alt="" width="71" height="80"></div>
+		</aside>
+	</div>
+	<div id="mur" role="main" aria-labelledby="mur-titre" hidden>
+		<div id="mur-tete">
+			<h2 id="mur-titre">Tableau blanc</h2>
+			<div class="actions">
+				<button type="button" id="mur-cote">Mettre à côté du texte</button>
+				<button type="button" id="mur-fermer">Fermer le tableau</button>
+			</div>
+		</div>
+		<div id="mur-vide" hidden>
+			<p>Pas encore de tableau blanc pour ce texte. <span id="mur-vide-aide"></span> Il apparaît dès votre prochaine modification. Vous pouvez aussi le créer maintenant.</p>
+			<p><button type="button" id="mur-creer" class="principal">Créer le tableau blanc...</button></p>
+		</div>
+		<div id="mur-plein" hidden>
+			<div class="actions outils">
+				<label for="mur-choix" id="mur-choix-nom">Tableau</label>
+				<select id="mur-choix"></select>
+				<button type="button" id="mur-carte">Ajouter une carte...</button>
+				<button type="button" id="mur-image">Ajouter une image...</button>
+				<button type="button" id="mur-absentes"></button>
+				<button type="button" id="mur-ouvrir" disabled>Ouvrir</button>
+				<button type="button" id="mur-relier" aria-pressed="false" disabled>Relier</button>
+				<button type="button" id="mur-supprimer" disabled>Supprimer</button>
+				<button type="button" id="mur-annuler" disabled>Annuler</button>
+				<span class="zoom">
+					<button type="button" id="mur-moins" aria-label="Réduire">−</button>
+					<button type="button" id="mur-plus" aria-label="Agrandir">+</button>
+					<button type="button" id="mur-tout">Voir tout</button>
+				</span>
+			</div>
+			<p id="mur-aide" class="aide">Glissez une carte pour la déplacer, double-cliquez pour l’ouvrir. Au clavier : Tab, flèches, Maj + flèches pour la taille, Entrée pour ouvrir.</p>
+			<div id="mur-cadre" tabindex="-1"><div id="mur-surface"></div></div>
+		</div>
+		<input type="file" id="mur-fichier" accept="image/*" hidden>
+	</div>
+	</div>
+	<p id="annonce" class="invisible" role="status"></p>
+</div>
+
+<dialog id="dialogue-lieu" aria-labelledby="dl-titre">
+	<form method="dialog">
+		<h2 id="dl-titre">Où sont vos textes ?</h2>
+		<fieldset>
+			<legend>Source</legend>
+			<p><input type="radio" name="source" id="dl-obsidian" value="obsidian" checked> <label for="dl-obsidian">Obsidian</label></p>
+			<p><input type="radio" name="source" id="dl-autre" value="autre"> <label for="dl-autre">Un dossier de l’ordinateur</label></p>
+		</fieldset>
+		<div id="dl-coffres">
+			<p class="ligne"><label for="dl-coffre">Coffre</label> <select id="dl-coffre" aria-describedby="dl-coffre-chemin"></select> <button type="button" id="dl-parcourir">Parcourir...</button></p>
+			<p id="dl-coffre-chemin" class="aide"></p>
+			<p><input type="checkbox" id="dl-coffre-defaut"> <label for="dl-coffre-defaut">En faire le coffre par défaut</label></p>
+			<p class="ligne"><label for="dl-dossier">Dossier</label> <select id="dl-dossier"></select></p>
+			<p><input type="checkbox" id="dl-dossier-defaut"> <label for="dl-dossier-defaut">En faire le dossier par défaut</label></p>
+			<p class="ligne"><label for="dl-sous-dossier">Sous-dossier des nouveaux textes</label> <input id="dl-sous-dossier" type="text" autocomplete="off"></p>
+		</div>
+		<p id="dl-erreur" class="erreur" role="alert"></p>
+		<p class="actions"><button type="button" value="annuler" class="annuler">Annuler</button> <button type="submit" id="dl-valider" class="principal"></button></p>
+	</form>
+</dialog>
+
+<dialog id="dialogue-source" aria-labelledby="do-titre">
+	<form method="dialog">
+		<h2 id="do-titre">Créer une fiche</h2>
+		<p id="do-ou" class="aide"></p>
+		<p><label for="do-nom">Titre</label> <input id="do-nom" type="text" autocomplete="off" aria-describedby="do-erreur"></p>
+		<p><label for="do-auteur">Auteur (facultatif)</label> <input id="do-auteur" type="text" autocomplete="off"></p>
+		<p><label for="do-lien">Lien ou cote (facultatif)</label> <input id="do-lien" type="text" inputmode="url" autocomplete="off"></p>
+		<p><label for="do-extrait">Extrait copié (facultatif)</label> <textarea id="do-extrait" rows="4" lang="fr"></textarea></p>
+		<p><label for="do-retenu">Ce que j’en retiens (facultatif)</label> <textarea id="do-retenu" rows="3" lang="fr"></textarea></p>
+		<p class="ligne"><label for="do-etat">État</label> <select id="do-etat"></select></p>
+		<p id="do-scene-ligne"><input type="checkbox" id="do-scene"> <label for="do-scene" id="do-scene-nom">Rattacher à la scène ouverte</label></p>
+		<p id="do-erreur" class="erreur" role="alert"></p>
+		<p class="actions"><button type="button" value="annuler" class="annuler">Annuler</button> <button type="submit" class="principal">Créer la fiche</button></p>
+	</form>
+</dialog>
+
+<dialog id="dialogue-publier" class="large" aria-labelledby="dp-titre">
+	<form method="dialog">
+		<h2 id="dp-titre">Sortir l’article pour le blog</h2>
+		<p>La copie se colle dans l’éditeur de WordPress, avec ses intertitres et ses liens. Le fichier Markdown va dans « Sorties ».</p>
+		<p class="fond-seul" hidden><label for="dp-biblio">Liste des sources, à la fin</label>
+			<select id="dp-biblio">
+				<option value="citees">Les sources citées</option>
+				<option value="lues">Les sources citées et lues</option>
+				<option value="aucune">Aucune</option>
+			</select></p>
+		<div class="bilan">
+			<p id="dp-bilan"></p>
+			<ul id="dp-remarques"></ul>
+		</div>
+		<p id="dp-resultat" role="status"></p>
+		<p id="dp-erreur" class="erreur" role="alert"></p>
+		<p class="actions"><button type="button" class="annuler">Fermer</button> <button type="submit" id="dp-enregistrer">Enregistrer en Markdown</button> <button type="button" id="dp-copier" class="principal">Copier pour WordPress</button></p>
+	</form>
+</dialog>
+
+<dialog id="dialogue-dossier" aria-labelledby="dd-titre">
+	<form method="dialog">
+		<h2 id="dd-titre">Ouvrir un dossier</h2>
+		<p id="dd-raccourcis" class="actions"></p>
+		<p id="dd-lieu" class="aide" tabindex="-1" role="status"></p>
+		<ul id="dd-liste" class="choix" aria-label="Sous-dossiers"></ul>
+		<p id="dd-vide" hidden>Aucun sous-dossier ici.</p>
+		<p id="dd-erreur" class="erreur" role="alert"></p>
+		<p class="actions"><button type="button" value="annuler" class="annuler">Annuler</button> <button type="submit" id="dd-ouvrir" class="principal"></button></p>
+	</form>
+</dialog>
+
+<dialog id="dialogue-textes" aria-labelledby="dx-titre">
+	<form method="dialog">
+		<h2 id="dx-titre">Changer de texte</h2>
+		<p>Votre travail est enregistré.</p>
+		<div id="dx-liste"></div>
+		<p class="actions"><button type="button" class="annuler">Annuler</button> <button type="button" id="dx-accueil">Aller à l’accueil</button> <button type="button" id="dx-creer" class="principal">Créer un texte...</button></p>
+	</form>
+</dialog>
+
+<dialog id="dialogue-texte" aria-labelledby="dt-titre">
+	<form method="dialog">
+		<h2 id="dt-titre">Créer un texte</h2>
+		<fieldset>
+			<legend>Format</legend>
+			<p><input type="radio" name="format" id="dt-nouvelle" value="nouvelle" checked> <label for="dt-nouvelle">Nouvelle, scène par scène</label></p>
+			<p><input type="radio" name="format" id="dt-roman" value="roman"> <label for="dt-roman">Roman, par chapitres et par scènes</label></p>
+			<p><input type="radio" name="format" id="dt-essai" value="essai"> <label for="dt-essai">Essai, par chapitres, avec ses sources</label></p>
+			<p><input type="radio" name="format" id="dt-article" value="article"> <label for="dt-article">Article, avec ses sources</label></p>
+			<p><input type="radio" name="format" id="dt-fond" value="fond"> <label for="dt-fond">Article de fond, avec ses recherches, ses sources et ses notes</label></p>
+		</fieldset>
+		<p><label for="dt-nom">Titre</label> <input id="dt-nom" type="text" autocomplete="off" aria-describedby="dt-lieu dt-erreur"></p>
+		<p id="dt-lieu" class="aide"></p>
+		<p id="dt-erreur" class="erreur" role="alert"></p>
+		<p class="actions"><button type="button" value="annuler" class="annuler">Annuler</button> <button type="submit" id="dt-creer" class="principal">Créer le texte</button></p>
+	</form>
+</dialog>
+
+<dialog id="dialogue-scene" aria-labelledby="ds-titre">
+	<form method="dialog">
+		<h2 id="ds-titre">Créer une scène</h2>
+		<p><label for="ds-nom">Titre</label> <input id="ds-nom" type="text" autocomplete="off" aria-describedby="ds-erreur"></p>
+		<p class="chapitres-seul" hidden><label for="ds-chapitre">Chapitre</label> <select id="ds-chapitre"></select></p>
+		<p id="ds-erreur" class="erreur" role="alert"></p>
+		<p class="actions"><button type="button" value="annuler" class="annuler">Annuler</button> <button type="submit" class="principal">Créer la scène</button></p>
+	</form>
+</dialog>
+
+<dialog id="dialogue-chapitre" aria-labelledby="dc2-titre">
+	<form method="dialog">
+		<h2 id="dc2-titre">Modifier le chapitre</h2>
+		<p><label for="dc2-nom" id="dc2-libelle">Titre</label> <input id="dc2-nom" type="text" autocomplete="off" aria-describedby="dc2-erreur"></p>
+		<p><input type="checkbox" id="dc2-numero"> <label for="dc2-numero">Numéroter ce chapitre</label></p>
+		<p id="dc2-place-ligne"><label for="dc2-place">Place</label> <select id="dc2-place"></select></p>
+		<p class="aide">Décochez la case pour un prologue ou un épilogue. L’outil écrit le changement dans l’en-tête des scènes du chapitre.</p>
+		<p id="dc2-erreur" class="erreur" role="alert"></p>
+		<p class="actions"><button type="button" class="annuler">Annuler</button> <button type="submit" class="principal">Enregistrer</button></p>
+	</form>
+</dialog>
+
+<dialog id="dialogue-fiche" aria-labelledby="df-titre">
+	<form method="dialog">
+		<h2 id="df-titre"></h2>
+		<p><label for="df-nom" id="df-libelle">Nom</label> <input id="df-nom" type="text" autocomplete="off" aria-describedby="df-erreur"></p>
+		<p id="df-erreur" class="erreur" role="alert"></p>
+		<p class="actions"><button type="button" class="annuler">Annuler</button> <button type="submit" class="principal">Créer la fiche</button></p>
+	</form>
+</dialog>
+
+<dialog id="dialogue-export" aria-labelledby="de-titre">
+	<form method="dialog">
+		<h2 id="de-titre">Exporter le tapuscrit</h2>
+		<p class="chapitres-seul" hidden><label for="de-chapitre">Chapitres</label> <select id="de-chapitre"></select></p>
+		<fieldset class="recit-seul">
+			<legend>Scènes à exporter</legend>
+			<p><input type="radio" name="scenes" id="de-toutes" value="toutes" checked> <label for="de-toutes">Celles du plan qui ont un texte</label></p>
+			<p><input type="radio" name="scenes" id="de-ecrites" value="ecrites"> <label for="de-ecrites">Celles à l’état « Écrit »</label></p>
+		</fieldset>
+		<p><label for="de-nom">Nom de l’auteur</label> <input id="de-nom" name="nom" type="text" autocomplete="name"></p>
+		<p><input type="checkbox" id="de-anonyme" name="anonyme"> <label for="de-anonyme">Version anonyme, sans nom dans le fichier</label></p>
+		<p><label for="de-police">Police</label>
+			<select id="de-police" name="police">
+				<option value="Times New Roman|12">Times New Roman 12</option>
+				<option value="Garamond|12">Garamond 12</option>
+				<option value="Arial|11">Arial 11</option>
+			</select></p>
+		<p><label for="de-interligne">Interligne</label>
+			<select id="de-interligne" name="interligne">
+				<option value="2">Double</option>
+				<option value="1.5">1,5</option>
+			</select></p>
+		<p class="recit-seul"><label for="de-separation">Entre deux scènes</label>
+			<select id="de-separation" name="separation">
+				<option value="*">Un astérisque</option>
+				<option value="">Une ligne blanche</option>
+			</select></p>
+		<p class="notes-seul" hidden><label for="de-biblio">Bibliographie</label>
+			<select id="de-biblio" name="biblio">
+				<option value="citees">Les sources citées</option>
+				<option value="lues">Les sources citées et lues</option>
+				<option value="aucune">Aucune</option>
+			</select></p>
+		<p><input type="checkbox" id="de-compte" name="afficherCompte" checked> <label for="de-compte">Afficher le nombre de signes sous le titre</label></p>
+		<div class="bilan">
+			<p id="de-bilan" role="status"></p>
+			<ul id="de-remarques"></ul>
+		</div>
+		<p id="de-resultat" role="status"></p>
+		<p id="de-erreur" class="erreur" role="alert"></p>
+		<p class="actions"><button type="button" class="annuler">Fermer</button> <button type="submit" class="principal">Exporter en DOCX</button></p>
+	</form>
+</dialog>
+
+<dialog id="dialogue-conflit" aria-labelledby="dc-titre">
+	<h2 id="dc-titre">Le fichier a changé dans un autre logiciel</h2>
+	<p>Le fichier du dossier et le contenu de cette fenêtre sont différents. Gardez l’un des deux : l’autre sera copié dans « Versions ».</p>
+	<p class="actions"><button type="button" id="dc-dossier">Garder celui du dossier</button> <button type="button" id="dc-fenetre" class="principal">Garder celui de la fenêtre</button></p>
+	<p id="dc-erreur" class="erreur" role="alert"></p>
+</dialog>
+
+<dialog id="dialogue-carte" aria-labelledby="dk-titre">
+	<form method="dialog">
+		<h2 id="dk-titre"></h2>
+		<p><label for="dk-texte" id="dk-nom"></label></p>
+		<textarea id="dk-texte" rows="6" lang="fr" spellcheck="true"></textarea>
+		<p><label for="dk-couleur">Couleur</label> <select id="dk-couleur"></select></p>
+		<p class="actions"><button type="button" class="annuler">Annuler</button> <button type="submit" class="principal" id="dk-valider"></button></p>
+	</form>
+</dialog>
+
+<dialog id="dialogue-mur" aria-labelledby="dm-titre">
+	<form method="dialog">
+		<h2 id="dm-titre">Créer le tableau blanc</h2>
+		<p><label for="dm-chemin">Dossier du texte dans le coffre Obsidian</label></p>
+		<input id="dm-chemin" type="text" autocomplete="off" aria-describedby="dm-aide">
+		<p id="dm-aide" class="aide">Obsidian s’en sert pour retrouver les scènes. Exemple : ATELIER D'ECRITURE/La lampe. Laissez vide si vous n’utilisez pas Obsidian.</p>
+		<p id="dm-erreur" class="erreur" role="alert"></p>
+		<p class="actions"><button type="button" class="annuler">Annuler</button> <button type="submit" class="principal">Créer le tableau</button></p>
+	</form>
+</dialog>
+
+<dialog id="dialogue-guide" class="large" aria-labelledby="guide-titre">
+	<div id="guide-place"></div>
+	<p class="actions"><button type="button" class="annuler principal">Fermer</button></p>
+</dialog>
+
+<script>/* SCRIPT */</script>
+</body>
+</html>

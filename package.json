@@ -1,0 +1,11 @@
+{
+	"name": "ebauchoir",
+	"version": "0.14.0",
+	"description": "Logiciel d’écriture : nouvelles, articles, romans et essais en Markdown, tableau blanc en .canvas, tapuscrit en DOCX",
+	"type": "module",
+	"private": true,
+	"scripts": {
+		"build": "node construire.mjs",
+		"test": "node --test essais/noyau.test.mjs"
+	}
+}
