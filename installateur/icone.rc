@@ -1,0 +1,3 @@
+// Icône placée dans Ebauchoir.exe. Après un changement, depuis « installateur » :
+// x86_64-w64-mingw32-windres --preprocessor=cpp -O coff icone.rc ../lanceur/icone_windows_amd64.syso
+1 ICON "ebauchoir.ico"

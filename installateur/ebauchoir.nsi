@@ -4,6 +4,7 @@
 Unicode true
 !include LogicLib.nsh
 !include FileFunc.nsh
+!include WordFunc.nsh
 
 !define CLE "Software\Microsoft\Windows\CurrentVersion\Uninstall\Ebauchoir"
 
@@ -67,11 +68,18 @@ Section
 	WriteUninstaller "$INSTDIR\Désinstaller.exe"
 
 	CreateShortcut "$SMPROGRAMS\Ébauchoir.lnk" "$INSTDIR\Ebauchoir.exe" "" "$INSTDIR\ebauchoir.ico"
-	; Une icône retirée du bureau n’y revient pas à la mise à jour.
+	; Une icône retirée du bureau n’y revient pas à la mise à jour, sauf une fois, en venant d’avant la 0.15.2 (nouvelle icône).
 	ReadRegStr $1 HKCU "${CLE}" "DisplayVersion"
+	${If} $1 != ""
+		${VersionCompare} $1 "0.15.2" $5
+	${EndIf}
 	${If} $1 == ""
+	${OrIf} $5 == 2
 		CreateShortcut "$DESKTOP\Ébauchoir.lnk" "$INSTDIR\Ebauchoir.exe" "" "$INSTDIR\ebauchoir.ico"
 	${EndIf}
+
+	; Demande à Windows de relire les icônes : sinon il peut garder l’ancienne en mémoire.
+	System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
 
 	WriteRegStr HKCU "${CLE}" "DisplayName" "Ébauchoir"
 	WriteRegStr HKCU "${CLE}" "DisplayVersion" "${VERSION}"

@@ -1,5 +1,11 @@
 # Journal des versions
 
+## 0.15.2, 28 décembre 2026
+
+- Nouvelle icône : un « É » clair sur fond noir, avec un accent orange en forme de lame d’ébauchoir.
+- L’icône apparaît aussi dans l’onglet du navigateur et sur le programme.
+- Cette mise à jour remet une fois l’icône sur le bureau. Si vous la retirez, elle n’y revient plus.
+
 ## 0.15.1, 28 décembre 2026
 
 - GitHub construit et publie chaque nouvelle version. L’accueil la propose, sans fichier à télécharger à la main.
