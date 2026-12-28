@@ -157,3 +157,11 @@ Les dessins de « fenetre/dessins » sont de JmS et portent sa signature. Ils so
 « noyau » lit et écrit les textes, « fenetre » les affiche, « lanceur » (en Go) sert la page et touche aux fichiers. Aucune dépendance.
 
 `node construire.mjs` prépare dans « sorties » l’installateur Windows et les archives Mac et Linux. Il faut Node.js, Go, NSIS et la commande zip. L’installateur est décrit dans « installateur/ebauchoir.nsi ». `node --test essais/noyau.test.mjs` vérifie le noyau, `go test` (dans « lanceur ») la lecture des sites. Les essais de la page (« fenetre.mjs », « mur.mjs », « atelier.mjs », « article.mjs », « fiche.mjs » et « documentation.mjs », « suivi.mjs », « roman.mjs », « essai.mjs », « fond.mjs » et « ecran.mjs ») demandent aussi Playwright.
+
+## Licence
+
+Copyright (C) 2026 Jm Silone.
+
+Le code d’Ébauchoir est un logiciel libre, sous licence GNU GPL version 3. Le texte complet est dans le fichier « LICENSE ». Il est fourni sans aucune garantie.
+
+Les dessins du dossier « fenetre/dessins » sont exclus de cette licence : tous droits réservés, JmS. Pour distribuer une version modifiée, il faut les retirer ou demander l’accord de leur auteur.

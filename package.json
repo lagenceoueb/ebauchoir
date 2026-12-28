@@ -2,6 +2,7 @@
 	"name": "ebauchoir",
 	"version": "0.14.0",
 	"description": "Logiciel d’écriture : nouvelles, articles, romans et essais en Markdown, tableau blanc en .canvas, tapuscrit en DOCX",
+	"license": "GPL-3.0-only",
 	"type": "module",
 	"private": true,
 	"scripts": {
