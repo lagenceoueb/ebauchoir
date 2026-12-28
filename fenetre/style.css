@@ -12,6 +12,7 @@
 	--erreur: #a11212;
 	--point: #d8ccb2;
 	--rose: #c98e9a;
+	--surligne: #f5b684;
 	font: 1rem/1.5 system-ui, sans-serif;
 	color: var(--encre);
 	background: var(--fond);
@@ -20,6 +21,7 @@
 :root[data-theme="sombre"] {
 	color-scheme: dark;
 	--point: #3f3f3f;
+	--surligne: #7a4a1f;
 	--fond: #1a1a1a;
 	--page: #1f1f1f;
 	--encre: #ececec;
@@ -236,6 +238,17 @@ textarea::placeholder { color: var(--discret); opacity: 1; }
 .gardee { font-weight: 600; }
 .barre { position: sticky; bottom: -1.25rem; display: grid; gap: .5rem; justify-items: start; width: 100%; padding: .75rem 0; background: var(--fond); border-top: 1px solid var(--filet); }
 .barre[hidden] { display: none; }
+mark { background: var(--surligne); color: inherit; }
+#doc-passage { z-index: 1; grid-template-columns: minmax(0, 1fr); }
+#doc-passage-texte { overflow-wrap: anywhere; }
+#doc-passage-erreur:empty { display: none; }
+#doc-passage .champ, .passages .champ { width: 100%; }
+.gardes { width: 100%; padding: .625rem .75rem; border: 1px solid var(--trait); border-radius: .375rem; }
+.gardes summary { cursor: pointer; font-weight: 600; }
+.passages { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; width: 100%; margin: .75rem 0 0; padding: 0; list-style: none; }
+.passages li { display: grid; grid-template-columns: minmax(0, 1fr); gap: .5rem; }
+.passages li + li { padding-top: 1rem; border-top: 1px solid var(--filet); }
+.passages blockquote { margin: 0; padding-left: .75rem; border-left: 3px solid var(--surligne); overflow-wrap: anywhere; }
 #doc-creer { margin-bottom: 1rem; }
 .citation { padding-left: .75rem; border-left: 3px solid var(--filet); }
 .chapitre summary { display: flex; gap: .75rem; justify-content: space-between; align-items: baseline; padding: .4375rem .25rem; font-weight: 600; cursor: pointer; }

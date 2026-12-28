@@ -60,7 +60,8 @@ page.setDefaultTimeout( 5000 );
 // En plein écran, Échap appartient au navigateur : seul « ecran.mjs » l’essaie.
 await page.addInitScript( () => localStorage.getItem( 'plein-ecran' ) ?? localStorage.setItem( 'plein-ecran', 'non' ) );
 export const erreurs = [];
-page.on( 'pageerror', ( e ) => erreurs.push( e.message ) );
+// Firefox refuse la mémoire du navigateur à la page vide du départ : cette erreur n’est pas celle de l’outil.
+page.on( 'pageerror', ( e ) => page.url() !== 'about:blank' && erreurs.push( e.message ) );
 page.on( 'console', ( m ) => m.type() === 'error' && ! /CONNECTION_REFUSED/.test( m.text() ) && erreurs.push( m.text() ) );
 await page.goto( adresse );
 

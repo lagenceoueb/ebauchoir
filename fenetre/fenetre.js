@@ -11,6 +11,7 @@ import { compterChamps, ecrireFiche, lireFiche } from '../noyau/fiche.js';
 import { enHtml, enMarkdown, parties } from '../noyau/article.js';
 import { intituler, lireChapitre } from '../noyau/roman.js';
 import { bibliographie, citations, deployer, ecrireCitation } from '../noyau/essai.js';
+import { enUneLigne } from '../noyau/passages.js';
 import { Conflit, Projet, creerTexte, modele, trouverTextes } from '../noyau/projet.js';
 import { arreter, choisirDossier, choisirEmplacement, dossiersDuCoffre, emplacements, etatRelais, installerVersion, lireNote, parcourir, versionPubliee } from '../noyau/relais.js';
 
@@ -374,47 +375,87 @@ const documentation = new Documentation( {
 	creerFiche: () => demanderFiche(),
 	liensGardes: () => projet.liensGardes(),
 	garder: async ( d, pourScene ) => {
+		let chemin;
 		const fiche = { auteur: d.auteur, lien: d.lien, site: d.site, date: d.date, nature: d.nature, extrait: d.resume, etat: projet.avecSources ? LECTURES[ 0 ] : FAITS[ 0 ] };
 		if ( projet.avecSources ) {
 			const nom = await enFile( () => projet.creerSource( d.titre, fiche ) );
 			if ( pourScene ) {
 				await rattacherSource( nom );
 			}
+			chemin = projet.dansCoffre( `Sources/${ nom }` );
 			await relireSources();
 		} else {
-			const chemin = await enFile( () => projet.creerFait( d.titre, fiche ) );
+			chemin = await enFile( () => projet.creerFait( d.titre, fiche ) );
 			if ( pourScene ) {
 				await relierNote( () => projet.rattacher( projet.trouver( ouverte ), 'dossier', chemin ), 'Note rattachée' );
 			}
 		}
 		$( 'annonce' ).textContent = `Note créée : ${ d.titre }`;
+		return chemin;
 	},
+	garderPassage: ( chemin, texte, remarque ) => enFile( () => projet.garderPassage( chemin, texte, remarque ) ),
+	changerPassage: ( nom, texte, remarque ) => enFile( () => projet.changerPassage( nom, texte, remarque ) ),
+	enAttente,
+	annoncer: ( t ) => {
+		$( 'annonce' ).textContent = t;
+	},
+	alerter,
+	placerPassage,
+	passageSurMur: ( { texte, remarque }, titre ) => surTableau( 'le passage', () => mur.poserTexte( `« ${ enUneLigne( texte ) } »\n\n${ remarque && `${ remarque }\n\n` }*${ enUneLigne( titre ) }*` ), 'Passage posé sur le tableau blanc' ),
 	projet: () => projet,
 	dire,
 	recherche: () => rechercheOuverte(),
 	scene: () => ouverte && ! enNote() && ! projet.article ? projet.trouver( ouverte ) : null,
 	rattacher: ( note, cle, chemin ) => relierNote( () => projet.rattacher( projet.trouver( note.nom ), cle, chemin ), 'Note rattachée' ),
 	detacher: ( note, cle, lien ) => relierNote( () => projet.detacher( projet.trouver( note.nom ), cle, lien ), 'Note détachée' ),
-	poserSurMur: async ( chemin ) => {
-		if ( ! await toutEnregistrer() ) {
-			return;
-		}
-		montrerMur( 'seul' );
-		await mur.montrer();
-		if ( ! mur.nom ) {
-			$( 'alerte' ).textContent = 'Ce texte n’a pas encore de tableau blanc. Créez-le : la note y sera posée.';
-			HOTE.murCree = () => poserNote( chemin );
-			return;
-		}
-		await poserNote( chemin );
-	},
+	poserSurMur: ( chemin ) => surTableau( 'la note', () => mur.poserNote( chemin ), 'Note posée sur le tableau blanc' ),
 } );
 
-async function poserNote( chemin ) {
-	HOTE.murCree = null;
+/* Affiche le tableau blanc et y pose une carte. S’il manque, la carte attend sa création. */
+async function surTableau( quoi, poser, annonce ) {
+	if ( ! await toutEnregistrer() ) {
+		return;
+	}
+	const finir = async () => {
+		HOTE.murCree = null;
+		$( 'alerte' ).textContent = '';
+		await poser();
+		$( 'annonce' ).textContent = annonce;
+	};
+	montrerMur( 'seul' );
+	await mur.montrer();
+	if ( ! mur.nom ) {
+		$( 'alerte' ).textContent = `Ce texte n’a pas encore de tableau blanc. Créez-le pour y poser ${ quoi }.`;
+		HOTE.murCree = finir;
+		return;
+	}
+	await finir();
+}
+
+/**
+ * Écrit un passage au curseur, avec son document : en note de bas de page, en lien, ou en commentaire dans un récit.
+ *
+ * @param {string} texte Passage.
+ * @param {Object} d     Document : cible du lien, titre, adresse.
+ */
+async function placerPassage( texte, { cible, titre, lien } ) {
+	if ( projet.article ? ! await ouvrirArticle() : ! ouverte || enNote() ) {
+		if ( ! projet.article ) {
+			$( 'alerte' ).textContent = dire( 'Ouvrez d’abord la scène qui recevra le passage.' );
+		}
+		return;
+	}
 	$( 'alerte' ).textContent = '';
-	await mur.poserNote( chemin );
-	$( 'annonce' ).textContent = 'Note posée sur le tableau blanc';
+	const zone = $( 'texte' );
+	// Le passage suit ce qui est sélectionné, sans le remplacer.
+	zone.setSelectionRange( zone.selectionEnd, zone.selectionEnd );
+	const interne = [ 'Dossier', 'Sources' ].some( ( n ) => projet.dansTexte( cible ) === `${ n }/${ titre }`.normalize() );
+	const note = interne ? titre : `${ cible }|${ titre }`;
+	const renvoi = projet.avecNotes ? ecrireCitation( note, '' )
+		: projet.article && /^https?:\/\/\S+$/i.test( lien ) ? ` ([${ enUneLigne( titre ) }](${ lien.replace( /\(/g, '%28' ).replace( /\)/g, '%29' ) }))`
+			: ` %%[[${ note }]]%%`;
+	inserer( `«\u00A0${ enUneLigne( texte ) }\u00A0»${ renvoi }` );
+	$( 'annonce' ).textContent = `Passage ajouté : ${ titre }`;
 }
 
 /* La recherche ouverte, dans un article de fond. */
@@ -806,7 +847,7 @@ function blocSource( source ) {
 		const mots = zone.value.slice( zone.selectionStart, zone.selectionEnd ) || source.titre;
 		inserer( sur ? `[${ mots }](${ lien.replace( /[()\s]/g, encodeURIComponent ).replace( /\(/g, '%28' ).replace( /\)/g, '%29' ) })` : mots );
 	} );
-	gestes.append( etat, citer );
+	gestes.append( etat, citer, boutonLire( source.titre, projet.dansCoffre( `Sources/${ source.nom }` ) ) );
 	d.append( gestes );
 	const recherche = rechercheOuverte();
 	if ( recherche ) {
@@ -847,6 +888,18 @@ function blocSource( source ) {
 	// Une zone fermée n’a pas de hauteur : elle se règle à l’ouverture.
 	d.addEventListener( 'toggle', () => d.querySelectorAll( 'textarea' ).forEach( ajuster ) );
 	return d;
+}
+
+/* Ouvre une note dans la documentation, où l’on peut en garder des passages. */
+function boutonLire( titre, chemin ) {
+	const b = element( 'button', 'Lire et surligner' );
+	b.type = 'button';
+	b.setAttribute( 'aria-label', `Lire et surligner « ${ titre } »` );
+	b.addEventListener( 'click', () => {
+		ouvrirPanneau( 'documentation' );
+		documentation.lire( chemin );
+	} );
+	return b;
 }
 
 /* Les fiches de source ont changé. */
@@ -985,6 +1038,8 @@ async function montrerReperes( scene ) {
 				b.type = 'button';
 				b.addEventListener( 'click', () => relierNote( () => projet.detacher( projet.trouver( scene.nom ), 'dossier', fait.lien ), 'Note détachée' ) );
 				d.append( b );
+			} else {
+				d.append( boutonLire( fait.titre, fait.chemin ) );
 			}
 			blocs.push( d );
 		}

@@ -8,6 +8,7 @@ import { SCENE_DE_ROMAN, SECTION_D_ESSAI, TRAMES } from './trames.js';
 import { compterChamps, ecrireFiche, lireFiche, repondre } from './fiche.js';
 import { comparerChapitres, lireChapitre, nommerChapitre, regrouper } from './roman.js';
 import { citations } from './essai.js';
+import { ecrirePassage, lirePassages, memePassage, remplacerPassage } from './passages.js';
 
 export class Conflit extends Error {}
 
@@ -312,10 +313,97 @@ export class Projet {
 	 */
 	async sources() {
 		const dossier = await sousDossier( this.dossier, 'Sources' );
-		return Promise.all( ( await lister( dossier ) ).map( async ( nom ) => {
+		return ( await Promise.all( ( await lister( dossier ) ).map( async ( nom ) => {
 			const brut = await lire( dossier, nom );
 			return { nom, titre: nom.replace( /\.md$/, '' ), p: proprietes( brut ), corps: decouper( brut ).corps };
-		} ) );
+		} ) ) ).filter( ( s ) => s.p.type !== 'passages' );
+	}
+
+	/* Le dossier où vont la documentation et ses passages. */
+	get nomDocumentation() {
+		return this.avecSources ? 'Sources' : 'Dossier';
+	}
+
+	/**
+	 * Lit les notes de passages de ce texte : une par document lu.
+	 *
+	 * @return {Promise<{nom: string, chemin: string, document: string, passages: Object[]}[]>} Notes. « document » est la cible du lien vers le document.
+	 */
+	async passages() {
+		const dossier = await sousDossier( this.dossier, this.nomDocumentation );
+		return ( await Promise.all( ( await lister( dossier ) ).map( async ( nom ) => {
+			const brut = await lire( dossier, nom );
+			const { type, document } = proprietes( brut );
+			return type === 'passages' && {
+				nom,
+				brut,
+				chemin: this.dansCoffre( `${ this.nomDocumentation }/${ nom }` ),
+				document: String( document ?? '' ).replace( /^\[\[|\]\]$/g, '' ).split( /[|#]/ )[ 0 ].trim(),
+				passages: lirePassages( decouper( brut ).corps ),
+			};
+		} ) ) ).filter( Boolean );
+	}
+
+	/**
+	 * Rend la note des passages d’un document, si elle existe. Obsidian peut raccourcir un lien au seul nom.
+	 */
+	async passagesDe( chemin ) {
+		const cible = chemin.replace( /\.md$/i, '' ).normalize();
+		const notes = await this.passages();
+		return notes.find( ( n ) => n.document.normalize() === cible ) ?? notes.find( ( n ) => n.document.normalize() === cible.split( '/' ).at( -1 ) );
+	}
+
+	/**
+	 * Garde un passage d’un document. Le document n’est pas modifié.
+	 *
+	 * @param {string} chemin   Chemin du document depuis la racine du coffre.
+	 * @param {string} texte    Passage, tel qu’il se lit.
+	 * @param {string} remarque Remarque, facultative.
+	 * @return {Promise<?string>} Nom de la note des passages, ou nul si le passage y est déjà.
+	 */
+	async garderPassage( chemin, texte, remarque = '' ) {
+		const connue = await this.passagesDe( chemin );
+		if ( connue ) {
+			if ( connue.passages.some( ( p ) => memePassage( p.texte, texte ) ) ) {
+				return null;
+			}
+			const { corps } = decouper( connue.brut );
+			await this.ecrirePassages( connue, `${ corps.trimEnd() }\n\n${ ecrirePassage( texte, remarque ) }`.trimStart() );
+			return connue.nom;
+		}
+		const cible = chemin.replace( /\.md$/i, '' );
+		const titre = cible.split( '/' ).at( -1 );
+		const dossier = await sousDossier( this.dossier, this.nomDocumentation, true );
+		const nom = await nomLibre( dossier, raccourcir( nomSur( `Passages, ${ titre }` ) ), '.md' );
+		await ecrire( dossier, nom, `---\ntype: passages\ndocument: ${ JSON.stringify( `[[${ cible }|${ titre }]]` ) }\n---\n\n${ ecrirePassage( texte, remarque ) }` );
+		this.structure++;
+		return nom;
+	}
+
+	async ecrirePassages( note, corps, raison = '' ) {
+		const cle = `${ this.nomDocumentation }/${ note.nom }`;
+		if ( raison || ! this.copiees.has( cle ) ) {
+			await this.copierTexte( cle, note.brut, raison || 'avant la séance' );
+			this.copiees.add( cle );
+		}
+		await ecrire( await sousDossier( this.dossier, this.nomDocumentation ), note.nom, remplacerCorps( note.brut, corps ) );
+		this.structure++;
+	}
+
+	/**
+	 * Change la remarque d’un passage, ou retire le passage si « remarque » est nul. La note est relue avant.
+	 *
+	 * @return {Promise<boolean>} Faux si le passage n’y est plus.
+	 */
+	async changerPassage( nom, texte, remarque ) {
+		const note = ( await this.passages() ).find( ( n ) => n.nom === nom );
+		const passage = note?.passages.find( ( p ) => memePassage( p.texte, texte ) );
+		if ( ! passage ) {
+			return false;
+		}
+		const { corps } = decouper( note.brut );
+		await this.ecrirePassages( note, remplacerPassage( corps, passage, remarque === null ? '' : ecrirePassage( passage.texte, remarque ) ), remarque === null ? 'avant un retrait' : '' );
+		return true;
 	}
 
 	async creerSource( titre, { auteur = '', lien = '', site = '', date = '', extrait = '', retenu = '', etat = '' } ) {
@@ -349,16 +437,16 @@ export class Projet {
 	}
 
 	/**
-	 * Rend les liens des fiches de ce texte, pour ne pas garder deux fois le même document.
+	 * Rend les liens des fiches de ce texte et le chemin de chacune, pour ne pas garder deux fois le même document.
 	 */
 	async liensGardes() {
-		const liens = new Set();
+		const liens = new Map();
 		for ( const nom of [ 'Dossier', 'Sources' ] ) {
 			const dossier = await sousDossier( this.dossier, nom );
 			for ( const n of await lister( dossier ) ) {
 				const { lien } = proprietes( await lire( dossier, n ) );
 				if ( typeof lien === 'string' && lien ) {
-					liens.add( lien );
+					liens.set( lien, this.dansCoffre( `${ nom }/${ n }` ) );
 				}
 			}
 		}

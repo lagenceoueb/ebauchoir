@@ -3,6 +3,7 @@
  */
 import { decouper, proprietes, sansCommentaires } from '../noyau/lire.js';
 import { chercherNotes, chercherSite, listerNotes, lireNote } from '../noyau/relais.js';
+import { ajuster } from './fiche.js';
 import { rendre } from './mur.js';
 
 const zoneDoc = ( id ) => document.getElementById( id );
@@ -46,13 +47,96 @@ function geste( texte, action, classe = '' ) {
 	return b;
 }
 
+/**
+ * Rend le passage sélectionné dans une zone, une ligne par paragraphe. Ce qui dépasse de la zone est laissé.
+ */
+function passageChoisi( zone, selection ) {
+	const lignes = [];
+	for ( const p of zone.matches( 'p' ) ? [ zone ] : zone.querySelectorAll( 'p' ) ) {
+		const choix = selection.getRangeAt( 0 );
+		if ( ! choix.intersectsNode( p ) ) {
+			continue;
+		}
+		const partie = document.createRange();
+		partie.selectNodeContents( p );
+		if ( partie.compareBoundaryPoints( Range.START_TO_START, choix ) < 0 ) {
+			partie.setStart( choix.startContainer, choix.startOffset );
+		}
+		if ( partie.compareBoundaryPoints( Range.END_TO_END, choix ) > 0 ) {
+			partie.setEnd( choix.endContainer, choix.endOffset );
+		}
+		lignes.push( partie.toString().replace( /\s+/g, ( e ) => e.includes( '\u00A0' ) ? '\u00A0' : ' ' ).trim() );
+	}
+	return lignes.filter( Boolean ).join( '\n' );
+}
+
+/**
+ * Surligne un passage dans une note affichée. Rend faux s’il ne s’y trouve plus.
+ */
+function surligner( zone, passage ) {
+	const noeuds = [];
+	let texte = '';
+	for ( const p of zone.querySelectorAll( 'p' ) ) {
+		const suite = document.createTreeWalker( p, NodeFilter.SHOW_TEXT );
+		while ( suite.nextNode() ) {
+			noeuds.push( { noeud: suite.currentNode, debut: texte.length } );
+			texte += suite.currentNode.data;
+		}
+		texte += '\n';
+	}
+	const mots = passage.trim().split( /\s+/ ).map( ( m ) => m.replace( /[.*+?^${}()|[\]\\]/g, '\\$&' ) );
+	const trouve = passage.trim() && texte.match( new RegExp( mots.join( '\\s+' ) ) );
+	if ( ! trouve ) {
+		return false;
+	}
+	const fin = trouve.index + trouve[ 0 ].length;
+	for ( const { noeud, debut } of noeuds ) {
+		const [ a, b ] = [ Math.max( trouve.index, debut ) - debut, Math.min( fin, debut + noeud.length ) - debut ];
+		if ( a < b ) {
+			const partie = document.createRange();
+			partie.setStart( noeud, a );
+			partie.setEnd( noeud, b );
+			partie.surroundContents( document.createElement( 'mark' ) );
+		}
+	}
+	return true;
+}
+
 export class Documentation {
 	/**
-	 * @param {Object} hote racine(), projet(), scene(), recherche(), creerFiche(), garder(document, pourScene), liensGardes(), rattacher(note, cle, chemin), detacher(note, cle, lien), poserSurMur(chemin).
+	 * @param {Object} hote racine(), projet(), scene(), recherche(), creerFiche(), garder(document, pourScene), liensGardes(), rattacher(note, cle, chemin), detacher(note, cle, lien), poserSurMur(chemin), garderPassage(chemin, texte, remarque), changerPassage(nom, texte, remarque), placerPassage(texte, document), passageSurMur(passage, titre), enAttente, annoncer(texte), alerter(erreur).
 	 */
 	constructor( hote ) {
 		this.hote = hote;
 		this.vues = [];
+		// Le passage sélectionné, et où le garder.
+		this.choix = null;
+		// Les résumés affichés par une recherche hors du coffre, avec leur document.
+		this.resumes = new WeakMap();
+		this.passagesOuverts = false;
+		this.numero = 0;
+		// Pendant le geste, le bloc recouvrirait les lignes que l’on sélectionne : il attend que le bouton soit relâché.
+		this.enGeste = false;
+		zoneDoc( 'doc-vue' ).addEventListener( 'pointerdown', () => {
+			this.enGeste = true;
+		} );
+		for ( const fin of [ 'pointerup', 'pointercancel' ] ) {
+			document.addEventListener( fin, () => {
+				if ( this.enGeste ) {
+					this.enGeste = false;
+					// Firefox met la sélection à jour après le relâchement.
+					setTimeout( () => this.suivreSelection() );
+				}
+			} );
+		}
+		document.addEventListener( 'selectionchange', () => this.suivreSelection() );
+		// Un clic sur le bouton ne doit pas effacer la sélection avant d’agir.
+		zoneDoc( 'doc-passage-garder' ).addEventListener( 'mousedown', ( e ) => e.preventDefault() );
+		zoneDoc( 'doc-remarque' ).addEventListener( 'input', ( e ) => ajuster( e.target ) );
+		zoneDoc( 'doc-passage' ).addEventListener( 'submit', ( e ) => {
+			e.preventDefault();
+			this.garderChoix();
+		} );
 		zoneDoc( 'doc-recherche' ).addEventListener( 'submit', ( e ) => {
 			e.preventDefault();
 			const mots = zoneDoc( 'doc-mots' ).value.trim();
@@ -82,6 +166,65 @@ export class Documentation {
 	vider() {
 		this.vues = [];
 		zoneDoc( 'doc-mots' ).value = '';
+		zoneDoc( 'doc-remarque' ).value = '';
+		this.choisir( null );
+	}
+
+	/* Montre de quoi garder le passage dès que du texte est sélectionné dans un document. */
+	suivreSelection() {
+		const bloc = zoneDoc( 'doc-passage' );
+		if ( this.enGeste || ! this.ouverte || bloc.contains( document.activeElement ) ) {
+			return;
+		}
+		const selection = getSelection();
+		const debut = selection.rangeCount && ! selection.isCollapsed && selection.getRangeAt( 0 );
+		const zone = debut && [ ...zoneDoc( 'doc-vue' ).querySelectorAll( '.lecture[data-chemin], .resume' ) ].find( ( z ) => debut.intersectsNode( z ) );
+		const texte = zone ? passageChoisi( zone, selection ) : '';
+		this.choisir( texte ? { texte, chemin: zone.dataset.chemin, resume: this.resumes.get( zone ) } : null );
+	}
+
+	choisir( choix ) {
+		this.choix = choix;
+		zoneDoc( 'doc-passage' ).hidden = ! choix;
+		zoneDoc( 'doc-passage-erreur' ).textContent = '';
+		if ( choix ) {
+			const t = choix.texte.replace( /\s+/g, ' ' );
+			zoneDoc( 'doc-passage-texte' ).textContent = `« ${ t.length > 120 ? `${ t.slice( 0, 120 ).trimEnd() }…` : t } »`;
+			// Le bloc ne doit pas cacher la fin de ce qui vient d’être sélectionné.
+			const cache = getSelection().getRangeAt( 0 ).getBoundingClientRect().bottom + 8 - zoneDoc( 'doc-passage' ).getBoundingClientRect().top;
+			if ( cache > 0 ) {
+				zoneDoc( 'documentation' ).scrollTop += cache;
+			}
+		}
+	}
+
+	async garderChoix() {
+		const { choix } = this;
+		const bouton = zoneDoc( 'doc-passage-garder' );
+		if ( ! choix || bouton.disabled ) {
+			return;
+		}
+		bouton.disabled = true;
+		try {
+			// Un résultat de recherche devient d’abord une note : le passage a besoin d’un document.
+			const chemin = choix.chemin ?? await choix.resume.creer();
+			// Un résumé coupé finit par des points de suspension que le document n’a pas.
+			const texte = choix.resume ? choix.texte.replace( /…$/, '' ).trim() : choix.texte;
+			const nom = await this.hote.garderPassage( chemin, texte, zoneDoc( 'doc-remarque' ).value );
+			zoneDoc( 'doc-remarque' ).value = '';
+			zoneDoc( 'doc-remarque' ).style.height = '';
+			getSelection().removeAllRanges();
+			this.choisir( null );
+			if ( choix.chemin ) {
+				await this.montrer( true );
+			}
+			zoneDoc( 'doc-vue' ).focus( { preventScroll: true } );
+			this.hote.annoncer( nom ? `Passage gardé dans « ${ nomNote( nom ) } »` : 'Ce passage est déjà gardé' );
+		} catch ( erreur ) {
+			zoneDoc( 'doc-passage-erreur' ).textContent = `Le passage n’a pas été gardé. Vérifiez que le dossier existe encore, puis recommencez. (${ erreur.message })`;
+		} finally {
+			bouton.disabled = false;
+		}
 	}
 
 	/* La liste des sites à cocher. Le choix est gardé dans le navigateur. */
@@ -166,10 +309,26 @@ export class Documentation {
 			const suite = poser( 'div' );
 			const fait = () => suite.append( poser( 'p', 'Dans le dossier de ce texte', 'gardee' ) );
 			suite.append( l );
-			for ( const t of [ [ d.auteur, d.date ].filter( Boolean ).join( ', ' ), d.nature, d.resume.length > 220 ? `${ d.resume.slice( 0, 220 ).replace( /\s\S*$/, '' ) }…` : d.resume ] ) {
+			for ( const t of [ [ d.auteur, d.date ].filter( Boolean ).join( ', ' ), d.nature ] ) {
 				if ( t ) {
 					suite.append( poser( 'p', t, 'aide' ) );
 				}
+			}
+			let garde = connus.get( d.lien );
+			if ( d.resume ) {
+				const resume = poser( 'p', d.resume.length > 220 ? `${ d.resume.slice( 0, 220 ).replace( /\s\S*$/, '' ) }…` : d.resume, 'aide resume' );
+				this.resumes.set( resume, { creer: async () => {
+					garde ??= ( await this.hote.liensGardes() ).get( d.lien );
+					if ( ! garde ) {
+						garde = await this.hote.garder( { ...d, site: site.nom }, scene.checked && Boolean( this.hote.scene() || this.hote.recherche() ) );
+						choisis.delete( d.lien );
+						c.checked = c.disabled = true;
+						fait();
+						compter();
+					}
+					return garde;
+				} } );
+				suite.append( resume );
 			}
 			const voir = poser( 'p' );
 			const a = lienExterne( `Lire sur ${ site.nom }`, d.lien );
@@ -238,7 +397,10 @@ export class Documentation {
 		zoneDoc( 'doc-vue' ).focus();
 	}
 
-	async montrer() {
+	/**
+	 * @param {boolean} surPlace Garde l’endroit de la lecture.
+	 */
+	async montrer( surPlace = false ) {
 		if ( ! this.vues.length ) {
 			this.vues.push( () => this.accueil() );
 		}
@@ -259,10 +421,15 @@ export class Documentation {
 				zoneDoc( 'doc-vue' ).focus();
 			} ) );
 		}
+		// La liste des passages change de hauteur : on se repère sur le début de la note.
+		const ecart = ( zoneDoc( 'doc-vue' ).querySelector( '.lecture' )?.offsetTop ?? 0 ) - zoneDoc( 'documentation' ).scrollTop;
 		zoneDoc( 'doc-vue' ).replaceChildren( ...elements );
+		zoneDoc( 'doc-vue' ).querySelectorAll( 'textarea' ).forEach( ajuster );
 		// Le dessin n’apparaît que si la vue n’a aucune note à montrer.
 		zoneDoc( 'doc-dessin' ).hidden = Boolean( zoneDoc( 'doc-vue' ).querySelector( '.notes li, .sites, .lecture' ) );
-		zoneDoc( 'documentation' ).scrollTop = 0;
+		const lecture = zoneDoc( 'doc-vue' ).querySelector( '.lecture' );
+		zoneDoc( 'documentation' ).scrollTop = surPlace && lecture ? lecture.offsetTop - ecart : 0;
+		this.suivreSelection();
 	}
 
 	liste( chemins, vide ) {
@@ -299,8 +466,13 @@ export class Documentation {
 		const propres = ( await projet.fichiers() )
 			.filter( ( f ) => f.endsWith( '.md' ) && ! /^(?:Scènes|Sections|Modèles|Article\.md|Sommaire\.md)/.test( f.normalize() ) )
 			.map( ( f ) => ( { chemin: projet.dansCoffre( f ) } ) );
-		if ( propres.length ) {
-			elements.push( poser( 'h3', 'Dans le dossier du texte' ), this.liste( propres ) );
+		const gardes = await projet.passages();
+		const autres = propres.filter( ( f ) => ! gardes.some( ( g ) => g.chemin.normalize() === f.chemin.normalize() ) );
+		if ( gardes.length ) {
+			elements.push( poser( 'h3', 'Passages gardés' ), this.liste( gardes.map( ( { chemin, passages } ) => ( { chemin, extrait: `${ passages.length } passage${ passages.length > 1 ? 's' : '' }` } ) ) ) );
+		}
+		if ( autres.length ) {
+			elements.push( poser( 'h3', 'Dans le dossier du texte' ), this.liste( autres ) );
 		}
 		elements.push( geste( 'Parcourir le coffre', () => this.aller( () => this.parcourir( '' ) ) ) );
 		return elements;
@@ -337,6 +509,113 @@ export class Documentation {
 		return this.aller( () => this.note( chemin ) );
 	}
 
+	/**
+	 * Un passage gardé : sa remarque, et ce que l’on peut en faire.
+	 */
+	passage( note, passage, document, visible ) {
+		const li = poser( 'li' );
+		const citation = poser( 'blockquote' );
+		citation.append( ...passage.texte.split( '\n' ).map( ( l ) => poser( 'p', l ) ) );
+		li.append( citation );
+		if ( ! visible ) {
+			li.append( poser( 'p', 'Ce passage n’est plus dans le document, ou il y a changé.', 'aide' ) );
+		}
+		const p = poser( 'p', '', 'champ' );
+		const l = poser( 'label', 'Remarque' );
+		const e = poser( 'textarea' );
+		e.id = `passage-${ ++this.numero }`;
+		e.rows = 1;
+		e.lang = 'fr';
+		e.value = passage.remarque;
+		l.htmlFor = e.id;
+		p.append( l, e );
+		const absent = 'Ce passage n’est plus dans la note des passages. Rouvrez le document pour voir ce qu’elle contient.';
+		let attente;
+		const garder = async () => {
+			clearTimeout( attente );
+			this.hote.enAttente.delete( garder );
+			const v = e.value.trim();
+			if ( v === passage.remarque ) {
+				return;
+			}
+			try {
+				if ( await this.hote.changerPassage( note.nom, passage.texte, v ) ) {
+					passage.remarque = v;
+					this.hote.alerter( null );
+					this.hote.annoncer( 'Remarque enregistrée' );
+				} else {
+					zoneDoc( 'alerte' ).textContent = absent;
+				}
+			} catch ( erreur ) {
+				this.hote.alerter( erreur );
+			}
+		};
+		e.addEventListener( 'input', () => {
+			ajuster( e );
+			this.hote.enAttente.add( garder );
+			clearTimeout( attente );
+			attente = setTimeout( garder, 2000 );
+		} );
+		e.addEventListener( 'change', garder );
+		const gestes = poser( 'p', '', 'actions' );
+		const court = passage.texte.replace( /\s+/g, ' ' ).slice( 0, 60 );
+		for ( const [ nom, action ] of [
+			[ this.hote.projet().avecSources ? 'Citer' : 'Mettre dans le texte', () => this.hote.placerPassage( passage.texte, document ) ],
+			[ 'Poser sur le tableau blanc', async () => {
+				await garder();
+				await this.hote.passageSurMur( passage, document.titre );
+			} ],
+			[ 'Retirer', async () => {
+				clearTimeout( attente );
+				await garder();
+				try {
+					const fait = await this.hote.changerPassage( note.nom, passage.texte, null );
+					await this.montrer( true );
+					zoneDoc( 'doc-vue' ).focus( { preventScroll: true } );
+					this.hote.annoncer( fait ? 'Passage retiré. Une copie reste dans « Versions ».' : absent );
+				} catch ( erreur ) {
+					this.hote.alerter( erreur );
+				}
+			} ],
+		] ) {
+			const b = geste( nom, action );
+			b.setAttribute( 'aria-label', `${ nom } : « ${ court } »` );
+			gestes.append( b );
+		}
+		li.append( p, gestes );
+		return li;
+	}
+
+	listePassages( note, document, visibles ) {
+		const ul = poser( 'ul', '', 'passages' );
+		ul.append( ...note.passages.map( ( p, i ) => this.passage( note, p, document, visibles[ i ] ) ) );
+		return ul;
+	}
+
+	/**
+	 * La note des passages d’un document, ouverte pour elle-même.
+	 */
+	async notePassages( gardee ) {
+		const lue = gardee.document ? await lireNote( this.hote.racine(), gardee.document ) : {};
+		const titre = nomNote( gardee.document || gardee.nom );
+		const gestes = poser( 'p', '', 'actions' );
+		let visibles = gardee.passages.map( () => true );
+		if ( lue.chemin ) {
+			gestes.append( geste( 'Lire le document', () => this.lire( lue.chemin ) ) );
+			const zone = poser( 'div' );
+			zone.append( ...rendre( sansCommentaires( decouper( lue.contenu ).corps ), 0 ) );
+			visibles = gardee.passages.map( ( p ) => surligner( zone, p.texte ) );
+		} else {
+			gestes.append( poser( 'span', 'Le document est introuvable. Il a peut-être changé de nom ou de dossier.', 'erreur' ) );
+		}
+		const document = { cible: ( lue.chemin ?? gardee.document ).replace( /\.md$/i, '' ), titre, lien: String( proprietes( lue.contenu ?? '' ).lien ?? '' ) };
+		return [
+			poser( 'h3', nomNote( gardee.nom ) ),
+			gestes,
+			gardee.passages.length ? this.listePassages( gardee, document, visibles ) : poser( 'p', 'Aucun passage. Ouvrez le document et sélectionnez une phrase.', 'aide' ),
+		];
+	}
+
 	async note( chemin ) {
 		const lue = await lireNote( this.hote.racine(), chemin );
 		if ( ! lue.chemin ) {
@@ -344,6 +623,11 @@ export class Documentation {
 		}
 		const projet = this.hote.projet();
 		const scene = this.hote.scene();
+		const notesPassages = await projet.passages();
+		const ouverte = notesPassages.find( ( n ) => n.chemin.normalize() === lue.chemin.normalize() );
+		if ( ouverte ) {
+			return this.notePassages( ouverte );
+		}
 		const gestes = poser( 'p', '', 'actions' );
 		const basculer = async ( note, cle, cible ) => {
 			const lien = ( await projet.documents( note, cle ) ).find( ( d ) => d.chemin?.normalize() === lue.chemin.normalize() )?.lien;
@@ -362,10 +646,30 @@ export class Documentation {
 		gestes.append( geste( 'Poser sur le tableau blanc', () => this.hote.poserSurMur( lue.chemin ) ) );
 		const etat = proprietes( lue.contenu ).etat;
 		const texte = poser( 'div', '', 'lecture' );
+		texte.dataset.chemin = lue.chemin;
 		texte.append( ...rendre( sansCommentaires( decouper( lue.contenu ).corps ), 0 ) );
 		if ( ! texte.childElementCount ) {
+			delete texte.dataset.chemin;
 			texte.append( poser( 'p', 'Cette note est vide.', 'aide' ) );
 		}
-		return [ poser( 'h3', nomNote( lue.chemin ) ), poser( 'p', [ parentDe( lue.chemin ), typeof etat === 'string' && etat ].filter( Boolean ).join( ', ' ), 'aide' ), gestes, texte ];
+		const gardee = await projet.passagesDe( lue.chemin );
+		const bloc = [];
+		if ( gardee?.passages.length ) {
+			const visibles = gardee.passages.map( ( p ) => surligner( texte, p.texte ) );
+			const d = poser( 'details', '', 'gardes' );
+			d.open = this.passagesOuverts;
+			d.addEventListener( 'toggle', () => {
+				this.passagesOuverts = d.open;
+				d.querySelectorAll( 'textarea' ).forEach( ajuster );
+			} );
+			d.append(
+				poser( 'summary', `Passages gardés (${ gardee.passages.length })` ),
+				this.listePassages( gardee, { cible: lue.chemin.replace( /\.md$/i, '' ), titre: nomNote( lue.chemin ), lien: String( proprietes( lue.contenu ).lien ?? '' ) }, visibles ),
+			);
+			bloc.push( d );
+		} else if ( texte.dataset.chemin ) {
+			bloc.push( poser( 'p', 'Sélectionnez une phrase pour la surligner et la garder.', 'aide' ) );
+		}
+		return [ poser( 'h3', nomNote( lue.chemin ) ), poser( 'p', [ parentDe( lue.chemin ), typeof etat === 'string' && etat ].filter( Boolean ).join( ', ' ), 'aide' ), gestes, ...bloc, texte ];
 	}
 }

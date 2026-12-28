@@ -39,7 +39,7 @@ export function portions( texte ) {
 	const sortie = [];
 	const ajouter = ( t, i, g ) => {
 		if ( t ) {
-			sortie.push( { t: t.replace( /\\([\\*_[\]#%=~`-])/g, '$1' ), i, g } );
+			sortie.push( { t: t.replace( /\\([\\*_[\]#%=~`<>$.)+-])/g, '$1' ), i, g } );
 		}
 	};
 	const parcourir = ( morceau, i, g ) => {

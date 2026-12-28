@@ -1,5 +1,13 @@
 # Journal des versions
 
+## 0.15.0, 28 décembre 2026
+
+- Dans la documentation, sélectionner une phrase permet de la surligner et de la garder, avec une remarque. La note d’origine n’est pas modifiée.
+- Chaque document lu a sa note de passages, en Markdown, dans « Dossier » ou « Sources ».
+- Un passage gardé se met dans le texte avec son origine, ou se pose sur le tableau blanc.
+- Une phrase du résumé d’un résultat trouvé hors du coffre se garde aussi : la note du document est créée en même temps.
+- « Lire et surligner », dans les repères, ouvre une source ou un fait dans la documentation.
+
 ## 0.14.0, 28 décembre 2026
 
 - « Changer de texte », à côté du titre, montre tous les textes. On passe de l’un à l’autre sans revenir à l’accueil.

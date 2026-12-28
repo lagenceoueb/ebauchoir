@@ -248,6 +248,16 @@ export async function recenser( projet ) {
 			note( d, duTexte );
 		}
 	}
+	// Dans un article ou un essai, les passages d’une source se posent sous elle. Ailleurs, « faits » les a déjà donnés.
+	for ( const n of projet.avecSources ? await projet.passages() : [] ) {
+		const source = `source:${ n.document.split( '/' ).at( -1 ) }.md`.normalize();
+		const cle = `passages:${ n.nom }`.normalize();
+		const liee = cartes.has( source );
+		fichier( cle, `Sources/${ n.nom }`, undefined, { height: 160, ...( liee ? { pres: source, dy: 240 } : duTexte ) } );
+		if ( liee ) {
+			lier( source, cle, { toEnd: 'none' } );
+		}
+	}
 	const fiche = projet.nomFiche && projet.trouver( projet.nomFiche );
 	if ( fiche?.p.documentation?.length ) {
 		for ( const d of ( await projet.documents( fiche, 'documentation' ) ).filter( ( x ) => x.chemin ) ) {

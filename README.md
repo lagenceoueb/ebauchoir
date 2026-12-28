@@ -76,6 +76,18 @@ Si le dossier choisi n’a pas les modèles de l’atelier, l’outil utilise sa
 
 Si une scène a changé dans Obsidian pendant l’écriture, la page demande quel texte garder. L’autre va dans « Versions ».
 
+## Garder des passages
+
+Dans la documentation, sélectionner une phrase d’une note, ajouter une remarque si besoin, puis cliquer sur « Garder ce passage ». Le surlignage revient à chaque lecture dans Ébauchoir. La note d’origine n’est pas modifiée.
+
+Les passages vont dans « Passages, » suivi du titre du document, une note par document. Elle est dans « Dossier », ou dans « Sources » pour un article ou un essai. Chaque passage est une citation Markdown (>), et la remarque est le texte en dessous. Cette note se corrige aussi dans Obsidian. Sa propriété « document » porte le lien vers l’original.
+
+« Mettre dans le texte », ou « Citer », écrit le passage au curseur. Son origine suit : une note de bas de page dans un essai ou un article de fond, un lien dans un article si le document a une adresse, un commentaire %% %% dans un récit.
+
+« Retirer » enlève le passage et en laisse une copie dans « Versions ».
+
+Si le document change, un passage qui n’y figure plus reste gardé, et la page le signale. Si la même phrase revient plusieurs fois dans un document, seule la première est surlignée. Une page web ou un PDF ouvert dans un autre onglet ne se surligne pas encore : coller l’extrait dans « Créer une fiche », puis le garder depuis cette fiche.
+
 ## Écrire un roman
 
 Un texte est un roman quand sa fiche porte « forme: roman ». Le plan range alors les scènes par chapitre, d’après deux propriétés de leur en-tête : « chapitre », puis « ordre », qui repart de 1 à chaque chapitre.
