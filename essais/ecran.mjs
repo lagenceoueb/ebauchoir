@@ -12,13 +12,13 @@ await page.evaluate( () => localStorage.setItem( 'plein-ecran', 'oui' ) );
 await page.reload();
 await page.waitForSelector( texte );
 assert.equal( await fond(), 'rgb(244, 238, 225)' );
-await page.click( '#sombre' );
+await page.check( '[name="tons-accueil"][value="sombre"]' );
 assert.equal( await fond(), 'rgb(26, 26, 26)' );
 await page.reload();
 await page.waitForSelector( texte );
 assert.equal( await fond(), 'rgb(26, 26, 26)', 'le choix est gardé' );
 await photo( 'ecran-sombre' );
-await page.click( '#sombre' );
+await page.check( '[name="tons-accueil"][value="clair"]' );
 assert.equal( await fond(), 'rgb(244, 238, 225)' );
 
 // Les points du carnet se retirent, et le choix est gardé.
