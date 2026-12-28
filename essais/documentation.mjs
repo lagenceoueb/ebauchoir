@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { mkdirSync, readFileSync, readdirSync, renameSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { adresse, copie, erreurs, fermer, fichiers, lire, page, photo } from './page.mjs';
+import { adresse, choisirTexte, copie, erreurs, fermer, fichiers, lire, page, photo } from './page.mjs';
 
 const A = process.env.ATELIER;
 const texteDe = async ( c ) => ( await lire( c ) ).toString();
@@ -27,8 +27,8 @@ writeFileSync( join( copie, '.prive', 'secret.md' ), 'equinoxe secret' );
 writeFileSync( join( copie, '..', 'dehors.md' ), 'equinoxe dehors' );
 symlinkSync( join( copie, '..' ), join( copie, 'Recherches', 'lien' ) );
 
-await page.waitForSelector( '#choix-liste button' );
-await page.click( '#choix-liste button:text-is("Le moulin")' );
+await page.waitForSelector( '#choix-ouvrir' );
+await choisirTexte( 'Le moulin' );
 await page.waitForSelector( '#notes-liste button' );
 await page.locator( '#plan button', { hasText: 'Les crues' } ).first().click();
 await page.waitForSelector( '#texte' );

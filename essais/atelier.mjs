@@ -3,13 +3,13 @@ import assert from 'node:assert/strict';
 import { request } from 'node:http';
 import { existsSync, readFileSync, readdirSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { adresse, arreter, copie, erreurs, fermer, fichiers, finLanceur, lancer, lire, lister, navigateur, page, photo, relancerSansRien, sauve } from './page.mjs';
+import { adresse, arreter, choisirTexte, copie, erreurs, fermer, fichiers, finLanceur, lancer, lire, lister, navigateur, page, photo, relancerSansRien, sauve } from './page.mjs';
 
 const A = process.env.ATELIER;
 const O = `${ A }/Outil d'écriture`;
 
 // L’atelier s’affiche sans rien choisir. Rien n’est créé tant que Jm n’écrit pas.
-await page.waitForSelector( '#choix-liste button' );
+await page.waitForSelector( '#choix-ouvrir' );
 assert.match( await page.textContent( '#choix-liste' ), /Le moulin/ );
 assert.ok( ! existsSync( join( copie, O ) ) );
 await photo( 'atelier' );
@@ -58,8 +58,8 @@ assert.match( ( await lire( `${ T }/Scènes/Le quai.md` ) ).toString(), /Il pleu
 // Même titre refusé, texte rangé dans son groupe.
 await page.click( '#changer-texte' );
 await page.click( '#dx-accueil' );
-await page.waitForSelector( '#choix-liste h3' );
-assert.equal( ( await page.textContent( '#choix-liste h3' ) ).replaceAll( '\u00a0', ' ' ), 'Dans « Outil d\'écriture »' );
+await page.waitForSelector( '#choix-texte' );
+assert.equal( await page.getAttribute( '#choix-texte optgroup', 'label' ), 'Outil d\'écriture' );
 await page.click( '#nouveau-texte' );
 await page.fill( '#dt-nom', 'l’île essai' );
 await page.keyboard.press( 'Enter' );
@@ -67,7 +67,7 @@ await page.waitForFunction( () => document.querySelector( '#dt-erreur' ).textCon
 await page.keyboard.press( 'Escape' );
 
 // « Le moulin » s’ouvre là où il est.
-await page.click( '#choix-liste button:text-is("Le moulin")' );
+await choisirTexte( 'Le moulin' );
 await page.waitForSelector( '#plan-liste button' );
 
 // Rien d’autre n’a changé dans le coffre.
@@ -149,7 +149,7 @@ await page.waitForSelector( '#plan-liste button' );
 await page.click( '#changer-texte' );
 await page.click( '#dx-accueil' );
 await page.click( '#revenir' );
-await page.waitForSelector( '#choix-liste button' );
+await page.waitForSelector( '#choix-ouvrir' );
 for ( const c of [ '//serveur/partage', '\\\\serveur\\partage', 'relatif', '/inconnu' ] ) {
 	assert.equal( await demander( `/api/parcourir?chemin=${ encodeURIComponent( c ) }` ), 404, c );
 	assert.equal( await demander( `/api/choisir?chemin=${ encodeURIComponent( c ) }`, {}, 'POST' ), 404, c );

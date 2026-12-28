@@ -4,7 +4,7 @@ import { erreurs, fermer, page, photo } from './page.mjs';
 
 const fond = () => page.evaluate( () => getComputedStyle( document.documentElement ).backgroundColor );
 const plein = ( oui ) => page.waitForFunction( ( o ) => Boolean( document.fullscreenElement ) === o && document.querySelector( '#plein-ecran' ).getAttribute( 'aria-pressed' ) === String( o ), oui );
-const texte = '#choix-liste button';
+const texte = '#choix-ouvrir';
 
 // Claire, même quand le système est en sombre.
 await page.emulateMedia( { colorScheme: 'dark' } );

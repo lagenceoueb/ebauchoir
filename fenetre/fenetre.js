@@ -49,6 +49,7 @@ const enNote = () => Boolean( ouverte?.startsWith( '/' ) );
 let modifiee = false;
 // Le dossier du texte ouvert, depuis la racine.
 let cheminOuvert = '';
+let trouves = [];
 let minuteur = 0;
 let mur = null;
 let attenteMur = 0;
@@ -214,35 +215,50 @@ async function recevoir( dossier ) {
 		await ouvrirTexte( textes[ 0 ] );
 		return;
 	}
-	$( 'choix-liste' ).replaceChildren( ...listerTextes( textes, ( t ) => essayer( () => ouvrirTexte( t ) ) ) );
-	$( 'choix-vide' ).hidden = textes.length > 0;
+	listerTextes( textes );
 	$( 'choix' ).hidden = false;
-	$( 'choix' ).querySelector( 'button' ).focus();
+	$( textes.length ? 'choix-texte' : 'nouveau-texte' ).focus();
 }
 
-/* Un bouton par texte, rangés par dossier. */
-function listerTextes( textes, ouvrir ) {
-	const groupes = [ [ outil, textes.filter( ( t ) => t.outil ) ], [ racine.name, textes.filter( ( t ) => ! t.outil ) ] ];
-	return groupes.filter( ( g ) => g[ 1 ].length ).flatMap( ( [ nom, liste ] ) => {
-		const ul = element( 'ul', '', 'choix' );
-		ul.append( ...liste.map( ( t ) => {
-			const li = element( 'li' );
-			const b = element( 'button', t.dossier.name );
-			b.type = 'button';
-			b.addEventListener( 'click', () => {
-				ouvrirEnGrand();
-				ouvrir( t );
-			} );
-			if ( projet && t.chemin === cheminOuvert ) {
-				b.setAttribute( 'aria-current', 'true' );
-				b.append( element( 'small', 'Ouvert' ) );
-			}
-			li.append( b );
-			return li;
+/* Les textes, rangés par dossier, dans la liste de l’accueil et dans celle de « Changer de texte ». */
+function listerTextes( textes ) {
+	const groupes = [ [ outil, textes.filter( ( t ) => t.outil ) ], [ racine.name, textes.filter( ( t ) => ! t.outil ) ] ].filter( ( g ) => g[ 1 ].length );
+	for ( const liste of [ $( 'choix-texte' ), $( 'dx-texte' ) ] ) {
+		const choisi = liste.value || cheminOuvert;
+		liste.replaceChildren( ...groupes.map( ( [ nom, ranges ] ) => {
+			const groupe = element( 'optgroup' );
+			groupe.label = nom;
+			groupe.append( ...ranges.map( ( t ) => new Option( projet && t.chemin === cheminOuvert ? `${ t.dossier.name } (ouvert)` : t.dossier.name, t.chemin ) ) );
+			return groupe;
 		} ) );
-		return [ element( 'h3', `Dans « ${ nom } »` ), ul ];
-	} );
+		if ( textes.some( ( t ) => t.chemin === choisi ) ) {
+			liste.value = choisi;
+		}
+	}
+	$( 'choix-liste' ).hidden = ! textes.length;
+	$( 'choix-vide' ).hidden = textes.length > 0;
+	trouves = textes;
 }
+
+$( 'choix-ouvrir' ).addEventListener( 'click', () => {
+	const t = trouves.find( ( x ) => x.chemin === $( 'choix-texte' ).value );
+	ouvrirEnGrand();
+	essayer( () => ouvrirTexte( t ) );
+} );
+
+/* Au retour sur la page, un texte ajouté ou retiré dans Obsidian change la liste. */
+window.addEventListener( 'focus', async () => {
+	const visible = () => $( 'dialogue-textes' ).open || ! projet && ! $( 'choix' ).hidden;
+	if ( ! visible() ) {
+		return;
+	}
+	const dossier = racine;
+	const textes = await trouverTextes( dossier, outil ).catch( () => null );
+	const chemins = ( liste ) => JSON.stringify( liste.map( ( t ) => t.chemin ) );
+	if ( textes && dossier === racine && visible() && chemins( textes ) !== chemins( trouves ) ) {
+		listerTextes( textes );
+	}
+} );
 
 async function essayer( action ) {
 	try {
@@ -1509,20 +1525,24 @@ $( 'changer-texte' ).addEventListener( 'click', async () => {
 	}
 	try {
 		const textes = await trouverTextes( racine, outil );
-		$( 'dx-liste' ).replaceChildren( ...listerTextes( textes, async ( t ) => {
-			$( 'dialogue-textes' ).close();
-			if ( t.chemin === cheminOuvert ) {
-				return;
-			}
-			try {
-				await ouvrirTexte( t );
-			} catch ( erreur ) {
-				$( 'alerte' ).textContent = `« ${ t.dossier.name } » ne s’ouvre pas. Vérifiez que son dossier existe encore. (${ erreur.message })`;
-			}
-		} ) );
+		$( 'dx-texte' ).value = '';
+		listerTextes( textes );
 		$( 'dialogue-textes' ).showModal();
 	} catch ( erreur ) {
 		$( 'alerte' ).textContent = `La liste des textes ne s’affiche pas. Votre travail est enregistré. (${ erreur.message })`;
+	}
+} );
+
+$( 'dialogue-textes' ).addEventListener( 'submit', async () => {
+	const t = trouves.find( ( x ) => x.chemin === $( 'dx-texte' ).value );
+	if ( ! t || t.chemin === cheminOuvert ) {
+		return;
+	}
+	ouvrirEnGrand();
+	try {
+		await ouvrirTexte( t );
+	} catch ( erreur ) {
+		$( 'alerte' ).textContent = `« ${ t.dossier.name } » ne s’ouvre pas. Vérifiez que son dossier existe encore. (${ erreur.message })`;
 	}
 } );
 

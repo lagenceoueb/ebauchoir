@@ -137,8 +137,6 @@ hgroup p { margin-top: .25rem; font-style: italic; }
 #maj { display: grid; gap: .75rem; padding: .875rem 1rem; border-left: 4px solid var(--rose); background: var(--doux); }
 #maj a { color: var(--accent); }
 #maj[hidden] { display: none; }
-#dx-liste button[aria-current], #choix-liste button[aria-current] { display: flex; justify-content: space-between; gap: 1rem; background: var(--doux); border-color: var(--accent); font-weight: 600; }
-#dx-liste { display: grid; gap: .75rem; max-height: 45vh; padding: 4px; overflow-y: auto; }
 header { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; justify-content: space-between; align-items: center; padding: .625rem 1.25rem; border-bottom: 1px solid var(--filet); }
 #alerte { padding: .5rem 1.25rem; }
 .corps { display: flex; flex: 1; min-height: 0; }
@@ -240,7 +238,8 @@ dialog.large { width: min(46rem, calc(100vw - 2rem)); }
 	#texte { min-height: 60vh; }
 }
 #choix h2 { margin-bottom: .75rem; }
-#choix h3 { margin: 1.25rem 0 .5rem; }
+#choix .actions { margin-top: .75rem; }
+#dialogue-textes .ligne label { min-width: 0; }
 #dd-liste { max-height: 40vh; overflow-y: auto; padding: 4px; }
 #dd-liste button { display: flex; justify-content: space-between; gap: 1rem; }
 #dd-lieu { overflow-wrap: anywhere; }

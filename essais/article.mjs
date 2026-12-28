@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { arreter, copie, ecrire, erreurs, fermer, fichiers, lancer, lire, lister, page, photo, reglagesGardes, sauve } from './page.mjs';
+import { arreter, choisirTexte, copie, ecrire, erreurs, fermer, fichiers, lancer, lire, lister, page, photo, reglagesGardes, sauve } from './page.mjs';
 
 const A = process.env.ATELIER;
 const texteDe = async ( c ) => ( await lire( c ) ).toString();
@@ -18,14 +18,14 @@ await page.click( '#dl-valider' );
 await page.waitForFunction( () => document.querySelector( '#dl-erreur' ).textContent );
 await page.fill( '#dl-sous-dossier', 'Outil d\'écriture' );
 await page.click( '#dl-valider' );
-await page.waitForSelector( '#choix-liste button' );
+await page.waitForSelector( '#choix-ouvrir' );
 assert.deepEqual( reglagesGardes().dossiers, { [ copie ]: A } );
 
 // Au lancement suivant, la page s’ouvre sur les textes.
 await arreter();
 await lancer();
 await page.reload();
-await page.waitForSelector( '#choix-liste button' );
+await page.waitForSelector( '#choix-ouvrir' );
 assert.equal( await page.isVisible( '#dialogue-lieu' ), false );
 
 // Un autre coffre, sans le garder par défaut, puis retour.
@@ -45,7 +45,7 @@ await page.waitForSelector( '#dialogue-lieu[open]' );
 assert.equal( await page.inputValue( '#dl-coffre' ), copie );
 await page.waitForFunction( ( a ) => document.querySelector( '#dl-dossier' ).value === a, A );
 await page.click( '#dl-valider' );
-await page.waitForSelector( '#choix-liste button' );
+await page.waitForSelector( '#choix-ouvrir' );
 
 // Créer un article : ses fichiers viennent du modèle de l’atelier.
 await page.click( '#nouveau-texte' );
@@ -178,7 +178,7 @@ assert.equal( await page.evaluate( () => document.documentElement.scrollWidth <=
 assert.equal( await page.$eval( '#dialogue-lieu', ( d ) => d.scrollWidth <= d.clientWidth ), true );
 await photo( 'lieu-etroit' );
 await page.keyboard.press( 'Escape' );
-await page.click( '#choix-liste button:text-is("Le moulin")' );
+await choisirTexte( 'Le moulin' );
 await page.waitForSelector( '#plan-liste button' );
 assert.ok( await page.isVisible( '#nouvelle-scene' ) && ! await page.isVisible( '#publier' ) );
 
