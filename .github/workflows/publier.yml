@@ -1,0 +1,58 @@
+# Publie une version quand son numéro change dans package.json : essais, construction, puis publication avec l’installateur.
+name: Publier
+
+on:
+  push:
+    branches: [main]
+    paths: [package.json]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publier
+
+jobs:
+  publier:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+
+      - name: Lire le numéro de version
+        id: version
+        run: |
+          version=$(jq -r .version package.json)
+          [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          publiee=$(gh release list --exclude-drafts --limit 1000 --json tagName --jq "any(.[]; .tagName == \"v$version\")")
+          echo "numero=$version" >> "$GITHUB_OUTPUT"
+          echo "publiee=$publiee" >> "$GITHUB_OUTPUT"
+
+      - name: Lancer les essais
+        if: steps.version.outputs.publiee == 'false'
+        run: |
+          node --test essais/noyau.test.mjs
+          node assembler.mjs
+          cd lanceur
+          go test ./...
+
+      - name: Construire
+        if: steps.version.outputs.publiee == 'false'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq nsis zip
+          node construire.mjs
+
+      - name: Publier
+        if: steps.version.outputs.publiee == 'false'
+        env:
+          VERSION: ${{ steps.version.outputs.numero }}
+        run: |
+          awk -v titre="## $VERSION," 'index($0, "## ") == 1 { garder = index($0, titre) == 1; next } garder' JOURNAL.md > "$RUNNER_TEMP/notes.md"
+          grep -q . "$RUNNER_TEMP/notes.md"
+          gh release create "v$VERSION" sorties/* --target "$GITHUB_SHA" --title "Ébauchoir $VERSION" --notes-file "$RUNNER_TEMP/notes.md" --latest

@@ -170,6 +170,8 @@ Les dessins de « fenetre/dessins » sont de JmS et portent sa signature. Ils so
 
 `node construire.mjs` prépare dans « sorties » l’installateur Windows et les archives Mac et Linux. Il faut Node.js, Go, NSIS et la commande zip. L’installateur est décrit dans « installateur/ebauchoir.nsi ». `node --test essais/noyau.test.mjs` vérifie le noyau, `go test` (dans « lanceur ») la lecture des sites. Les essais de la page (« fenetre.mjs », « mur.mjs », « atelier.mjs », « article.mjs », « fiche.mjs » et « documentation.mjs », « suivi.mjs », « roman.mjs », « essai.mjs », « fond.mjs » et « ecran.mjs ») demandent aussi Playwright.
 
+Pour publier une version, changer son numéro dans « package.json » et la décrire dans « JOURNAL.md », puis fusionner dans « main ». « .github/workflows/publier.yml » lance les essais du noyau et du lanceur, construit les fichiers et crée la publication, étiquette comprise.
+
 ## Licence
 
 Copyright (C) 2026 Jm Silone.

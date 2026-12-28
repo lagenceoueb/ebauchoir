@@ -1,5 +1,9 @@
 # Journal des versions
 
+## 0.15.1, 28 décembre 2026
+
+- GitHub construit et publie chaque nouvelle version. L’accueil la propose, sans fichier à télécharger à la main.
+
 ## 0.15.0, 28 décembre 2026
 
 - Dans la documentation, sélectionner une phrase permet de la surligner et de la garder, avec une remarque. La note d’origine n’est pas modifiée.
