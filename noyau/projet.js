@@ -15,9 +15,9 @@ export class Conflit extends Error {}
 const ARTICLE = 'Article.md';
 /* Le tableau blanc s’est appelé « mur » : un suivi à l’ancien nom reste en service. */
 const SUIVIS = [ 'Suivi du tableau blanc.json', 'Suivi du mur.json' ];
-/* Les fiches d’un roman, puis celles d’un article de fond : dossier, modèle, trame. */
+/* Les fiches d’un récit, puis celles d’un article de fond : dossier, modèle, trame. Une nouvelle a ses propres trames. */
 const FICHES = { Personnages: [ 'Personnage.md', 'personnage' ], Lieux: [ 'Lieu.md', 'lieu' ], Recherches: [ 'Recherche.md', 'recherche' ] };
-const GENRES = { roman: [ 'Personnages', 'Lieux' ], fond: [ 'Recherches' ] };
+const GENRES = { recit: [ 'Personnages', 'Lieux' ], fond: [ 'Recherches' ] };
 
 /* Un nom de fichier court : un titre de livre ancien peut faire trois lignes. */
 const raccourcir = ( t ) => t.length > 90 ? t.slice( 0, 90 ).replace( /\s+\S*$/, '' ).replace( /[\s,;.]+$/, '' ) : t;
@@ -111,7 +111,7 @@ export async function trouverTextes( racine, outil ) {
 }
 
 const MODELES = { nouvelle: 'Nouvelle à copier', article: 'Article à copier', fond: 'Article de fond à copier', roman: 'Roman à copier', essai: 'Essai à copier' };
-const DOSSIERS = { nouvelle: [ 'Scènes' ], roman: [ 'Scènes', ...GENRES.roman ], essai: [ 'Sections', 'Sources' ], article: [], fond: [ ...GENRES.fond, 'Sources' ] };
+const DOSSIERS = { nouvelle: [ 'Scènes', ...GENRES.recit ], roman: [ 'Scènes', ...GENRES.recit ], essai: [ 'Sections', 'Sources' ], article: [], fond: [ ...GENRES.fond, 'Sources' ] };
 
 /**
  * Rend le modèle d’un format dans l’atelier, ou null.
@@ -190,7 +190,7 @@ export class Projet {
 		this.scenes = [];
 		// Les notes à remplir : la fiche, la continuité. Leur nom commence par « / ».
 		this.notes = [];
-		// Les personnages et les lieux d’un roman, les recherches d’un article de fond : « /Personnages/Nom.md ».
+		// Les personnages et les lieux d’un récit, les recherches d’un article de fond : « /Personnages/Nom.md ».
 		this.fiches = [];
 		this.dossiersFiches = {};
 		this.copiees = new Set();
@@ -223,14 +223,15 @@ export class Projet {
 		const noms = this.article ? [ ARTICLE ] : await lister( this.dossierScenes );
 		this.scenes = await Promise.all( noms.map( async ( nom ) => this.scene( nom, await lire( this.dossierScenes, nom ) ) ) );
 		const forme = String( fiche?.p.forme ?? '' ).trim().toLowerCase();
-		this.roman = ! this.article && ! this.essai && forme === 'roman';
+		this.recit = ! this.article && ! this.essai;
+		this.roman = this.recit && forme === 'roman';
 		this.fond = this.article && forme === 'article de fond';
 		// Leurs citations sont des notes de bas de page, suivies d’une bibliographie.
 		this.avecNotes = this.essai || this.fond;
 		this.parChapitres = this.roman || this.essai;
 		this.avecSources = this.article || this.essai;
 		this.fiches = [];
-		for ( const genre of this.roman ? GENRES.roman : this.fond ? GENRES.fond : [] ) {
+		for ( const genre of this.recit ? GENRES.recit : this.fond ? GENRES.fond : [] ) {
 			const dossier = this.dossiersFiches[ genre ] = await sousDossier( this.dossier, genre );
 			this.fiches.push( ...await Promise.all( ( await lister( dossier ) ).map( async ( nom ) => this.note( `/${ genre }/${ nom }`, await lire( dossier, nom ) ) ) ) );
 		}
@@ -542,6 +543,23 @@ export class Projet {
 	}
 
 	/**
+	 * Enregistre plusieurs scènes. Toutes sont vérifiées avant la première écriture : un plan renuméroté à moitié serait faux.
+	 *
+	 * @param {Array[]} suite Paires [ nom, contenu complet ].
+	 */
+	async enregistrerTout( suite ) {
+		const changees = suite.filter( ( [ nom, brut ] ) => brut !== this.trouver( nom ).brut );
+		for ( const [ nom ] of changees ) {
+			if ( await lire( ...this.lieu( nom ) ) !== this.trouver( nom ).brut ) {
+				throw new Conflit( nom );
+			}
+		}
+		for ( const [ nom, brut ] of changees ) {
+			await this.enregistrer( nom, brut );
+		}
+	}
+
+	/**
 	 * Garde une copie dans « Versions », en .txt pour que les tableaux d’Obsidian l’ignorent.
 	 */
 	async copier( nom, contenu, raison ) {
@@ -720,7 +738,7 @@ export class Projet {
 		const chapitre = lireChapitre( valeur ?? this.chapitreSuivant() );
 		const liste = this.placees.filter( ( s ) => s.nom !== nom && lireChapitre( s.p.chapitre ).cle === chapitre.cle ).map( ( s ) => s.nom );
 		liste.splice( position, 0, nom );
-		for ( const [ i, n ] of liste.entries() ) {
+		await this.enregistrerTout( liste.map( ( n, i ) => {
 			const s = this.trouver( n );
 			let { brut } = s;
 			if ( lireChapitre( s.p.chapitre ).cle !== chapitre.cle ) {
@@ -729,8 +747,8 @@ export class Projet {
 			if ( s.ordre !== i + 1 ) {
 				brut = changerPropriete( brut, 'ordre', String( i + 1 ) );
 			}
-			await this.enregistrer( n, brut );
-		}
+			return [ n, brut ];
+		} ) );
 	}
 
 	/* Un numéro seul reste un nombre pour Obsidian. */
@@ -787,15 +805,7 @@ export class Projet {
 			liste.forEach( ( c, i ) => valeurs.set( c.cle, nommerChapitre( i + 1, c === actuel ? net : c.titre ) ) );
 		}
 		const suite = this.scenes.map( ( s ) => [ s, valeurs.get( lireChapitre( s.p.chapitre ).cle ) ] ).filter( ( [ s, v ] ) => v !== undefined && v !== lireChapitre( s.p.chapitre ).valeur );
-		// Tout vérifier avant d’écrire : un chapitre renuméroté à moitié se mêlerait à son voisin.
-		for ( const [ s ] of suite ) {
-			if ( await lire( this.dossierScenes, s.nom ) !== s.brut ) {
-				throw new Conflit( s.nom );
-			}
-		}
-		for ( const [ s, v ] of suite ) {
-			await this.changer( s.nom, 'chapitre', this.ecrireChapitre( v ) );
-		}
+		await this.enregistrerTout( suite.map( ( [ s, v ] ) => [ s.nom, changerPropriete( s.brut, 'chapitre', this.ecrireChapitre( v ) ) ] ) );
 	}
 
 	/**
@@ -811,7 +821,7 @@ export class Projet {
 			throw new RangeError( 'titre' );
 		}
 		const [ modeleFiche, trame ] = FICHES[ genre ];
-		const brut = await this.remplirModele( modeleFiche, titre.trim() ) ?? TRAMES[ trame ].replaceAll( '{{title}}', () => titre.trim() );
+		const brut = await this.remplirModele( modeleFiche, titre.trim() ) ?? TRAMES[ this.recit && ! this.roman ? `${ trame }_de_nouvelle` : trame ].replaceAll( '{{title}}', () => titre.trim() );
 		const dossier = this.dossiersFiches[ genre ] = await sousDossier( this.dossier, genre, true );
 		const nom = await nomLibre( dossier, base, '.md' );
 		await ecrire( dossier, nom, brut );
@@ -831,18 +841,22 @@ export class Projet {
 		return this.fiches.filter( ( f ) => f.nom.startsWith( `/${ genre }/` ) );
 	}
 
+	/**
+	 * Place une scène dans le plan d’un texte sans chapitre.
+	 *
+	 * @param {string}  nom      Scène.
+	 * @param {?number} position Rang d’arrivée, à partir de 0, ou null pour la retirer du plan.
+	 */
 	async placer( nom, position ) {
 		const liste = this.placees.map( ( s ) => s.nom ).filter( ( n ) => n !== nom );
-		if ( position === null ) {
-			await this.changer( nom, 'ordre', '' );
-		} else {
+		const retiree = position === null ? [ [ nom, changerPropriete( this.trouver( nom ).brut, 'ordre', '' ) ] ] : [];
+		if ( position !== null ) {
 			liste.splice( position, 0, nom );
 		}
-		for ( const [ i, n ] of liste.entries() ) {
-			if ( this.trouver( n ).ordre !== i + 1 ) {
-				await this.changer( n, 'ordre', String( i + 1 ) );
-			}
-		}
+		await this.enregistrerTout( [
+			...retiree,
+			...liste.map( ( n, i ) => [ n, this.trouver( n ).ordre === i + 1 ? this.trouver( n ).brut : changerPropriete( this.trouver( n ).brut, 'ordre', String( i + 1 ) ) ] ),
+		] );
 	}
 
 	/**
@@ -853,7 +867,7 @@ export class Projet {
 		if ( ! base ) {
 			throw new RangeError( 'titre' );
 		}
-		let brut = await this.remplirModele( this.essai ? 'Section.md' : 'Scène.md', titre ) ?? ( this.essai ? SECTION_D_ESSAI : this.roman ? SCENE_DE_ROMAN : `---\ntype: scène\ntexte: ${ JSON.stringify( this.titre ) }\nordre:\netat: À écrire\n---\n` );
+		let brut = await this.remplirModele( this.essai ? 'Section.md' : 'Scène.md', titre ) ?? ( this.essai ? SECTION_D_ESSAI : this.roman ? SCENE_DE_ROMAN : `---\ntype: scène\ntexte: ${ JSON.stringify( this.titre ) }\nordre:\netat: À écrire\npersonnages: []\nlieu:\n---\n` );
 		const nom = await nomLibre( this.dossierScenes, base, '.md' );
 		let { placees } = this;
 		if ( this.parChapitres ) {

@@ -59,7 +59,7 @@
 			<circle class="g-pastille" cx="146" cy="67" r="13"/><text class="g-numero" x="146" y="72">1</text><circle class="g-pastille" cx="474" cy="67" r="13"/><text class="g-numero" x="474" y="72">2</text><circle class="g-pastille" cx="474" cy="275" r="13"/><text class="g-numero" x="474" y="280">3</text><circle class="g-pastille" cx="655" cy="67" r="13"/><text class="g-numero" x="655" y="72">4</text><circle class="g-pastille" cx="655" cy="23" r="13"/><text class="g-numero" x="655" y="28">5</text>
 		</svg>
 		<ol>
-			<li>Le plan range les scènes. Cliquez sur l’une d’elles pour l’ouvrir. « Monter » et « Descendre » changent son rang.</li>
+			<li>Le plan range les scènes. Cliquez sur l’une d’elles pour l’ouvrir. « Monter », « Descendre » et « Rang » changent sa place.</li>
 			<li>La scène s’écrit au centre. « Mettre en chute » retire le passage sélectionné et le garde dans « Chutes ».</li>
 			<li>L’enregistrement se fait deux secondes après la dernière touche, ou avec Ctrl + S.</li>
 			<li>Les repères rappellent les fils, les points à trancher et les faits de la scène.</li>
@@ -74,6 +74,12 @@
 		<p>Les cinq points de « Luminosité » font passer la page du clair au sombre, à l’accueil comme pendant l’écriture. L’outil retient votre choix.</p>
 		<h3>Remplir la fiche</h3>
 		<p>Un texte neuf s’ouvre sur sa fiche à remplir. Répondez dans l’ordre que vous voulez : rien n’est obligatoire. La fiche et la continuité restent en haut du plan, sous « Préparation ». Leurs réponses vont dans les notes d’Obsidian.</p>
+		<h3>Suivre l’avancement</h3>
+		<p>Chaque scène a un état : « À écrire », « En cours », « Écrit » ou « Relu ». Une pastille le rappelle dans le plan : vide, à moitié pleine, noire, puis verte.</p>
+		<p>Pour déplacer une scène, choisissez son rang au-dessus du texte, ou glissez-la dans le plan avec la souris. Un trait montre où elle arrive. La touche Échap annule. Dans un roman ou un essai, le rang compte à partir du début du chapitre, et vous pouvez glisser la scène dans un autre chapitre.</p>
+		<p>En haut de la fiche du texte, « Objectif » reçoit un nombre de signes, espaces comprises. Une barre montre alors ce qui est écrit. En dessous, « Aujourd’hui » compte les signes de la journée depuis la première ouverture du texte. Ce compte baisse quand vous coupez, et il reste sur cet ordinateur.</p>
+		<h3>Les personnages et les lieux</h3>
+		<p>Dans une nouvelle ou un roman, créez leurs fiches sous le plan. À droite de la scène, choisissez qui est là et où elle se passe. Chaque fiche a sa carte sur le tableau blanc.</p>
 		<h3>La documentation</h3>
 		<p>Le bouton « Documentation » cherche dans toutes les notes du coffre et les affiche à côté du texte. « Rattacher à ce texte » garde la note sous la main, « Rattacher à cette scène » la montre avec cette scène. L’outil enregistre un lien : la note reste à sa place, et vous la corrigez dans Obsidian.</p>
 		<p>S’il manque quelque chose, « Chercher hors du coffre » lance les mêmes mots sur les sites que vous cochez. Cochez les résultats utiles : chacun devient une note, « à vérifier » tant que vous ne l’avez pas lue. Pour les sites ouverts dans un onglet, « Créer une fiche » garde le lien, un extrait et ce que vous en retenez. Tout va dans « Dossier », à côté des scènes, ou dans « Sources » pour un article ou un essai.</p>
@@ -91,7 +97,7 @@
 		<p>Si un texte manque dans la liste, regardez le dossier écrit au-dessus d’elle. « Changer d’emplacement » en ouvre un autre.</p>
 		<h3>Écrire un roman</h3>
 		<p>Le plan range les scènes par chapitre. Choisissez le chapitre d’une scène au-dessus de son texte : « Nouveau chapitre » en ouvre un à la suite. « Modifier le chapitre » change son titre ou sa place. Au bord d’un chapitre, « Monter » et « Descendre » font passer la scène dans le chapitre voisin.</p>
-		<p>Les personnages et les lieux ont leurs fiches, sous le plan. Les repères de la scène disent qui la perçoit, qui y est, où et quand, et suivent trois fils. Sur le tableau blanc, chaque chapitre a son étage. À l’export, chaque chapitre commence sur une page neuve, et vous pouvez n’en sortir qu’un.</p>
+		<p>Les repères de la scène disent qui la perçoit, qui y est, où et quand, et suivent trois fils. Sur le tableau blanc, chaque chapitre a son étage. À l’export, chaque chapitre commence sur une page neuve, et vous pouvez n’en sortir qu’un.</p>
 		<h3>Écrire un essai</h3>
 		<p>Un essai a des chapitres, comme le roman, et des sources, comme l’article. Ses chapitres sont faits de sections. À droite, notez l’idée de la section, puis cliquez sur « Citer » sous une source : la citation se place au curseur, en note de bas de page, avec la page si vous l’avez indiquée.</p>
 		<p>Le tapuscrit numérote les notes, y écrit l’auteur, le titre et la date, et finit par la bibliographie. Complétez donc « Auteur » et « Date » dans chaque source. Pour une note sans source, tapez ^[votre note]. Cela marche dans tous les tapuscrits.</p>
@@ -141,7 +147,7 @@
 			</div>
 			<button type="button" id="nouvelle-partie" class="article-seul" hidden>Ajouter une partie</button>
 			<button type="button" id="nouvelle-scene" class="recit-seul">Créer une scène...</button>
-			<div class="roman-seul fiches" hidden>
+			<div class="fiction-seule fiches" hidden>
 				<h2>Personnages</h2>
 				<ul id="personnages-liste"></ul>
 				<button type="button" id="nouveau-personnage">Créer un personnage...</button>
@@ -171,6 +177,8 @@
 						<select id="etat"></select>
 						<label for="chapitre" id="chapitre-nom">Chapitre</label>
 						<select id="chapitre"></select>
+						<label for="rang" id="rang-nom">Rang</label>
+						<select id="rang"></select>
 						<button type="button" id="monter">Monter</button>
 						<button type="button" id="descendre">Descendre</button>
 						<button type="button" id="placer"></button>
@@ -186,6 +194,11 @@
 				<div id="formulaire" hidden>
 					<p><button type="button" id="trame">Ajouter la trame à remplir</button></p>
 					<div id="formulaire-champs"></div>
+				</div>
+				<div id="objectif" hidden>
+					<p id="objectif-texte"></p>
+					<progress id="objectif-barre" max="100" value="0" aria-labelledby="objectif-texte"></progress>
+					<p id="jour"></p>
 				</div>
 				<div class="pied">
 					<p id="comptes"></p>
@@ -411,7 +424,7 @@
 		<fieldset class="recit-seul">
 			<legend>Scènes à exporter</legend>
 			<p><input type="radio" name="scenes" id="de-toutes" value="toutes" checked> <label for="de-toutes">Celles du plan qui ont un texte</label></p>
-			<p><input type="radio" name="scenes" id="de-ecrites" value="ecrites"> <label for="de-ecrites">Celles à l’état « Écrit »</label></p>
+			<p><input type="radio" name="scenes" id="de-ecrites" value="ecrites"> <label for="de-ecrites">Celles à l’état « Écrit » ou « Relu »</label></p>
 		</fieldset>
 		<p><label for="de-nom">Nom de l’auteur</label> <input id="de-nom" name="nom" type="text" autocomplete="name"></p>
 		<p><input type="checkbox" id="de-anonyme" name="anonyme"> <label for="de-anonyme">Version anonyme, sans nom dans le fichier</label></p>

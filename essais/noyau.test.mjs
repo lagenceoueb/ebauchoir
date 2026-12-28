@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { compterChamps, ecrireFiche, lireFiche, remplirListe, remplirTableau, repondre, reponse } from '../noyau/fiche.js';
+import { compterJour, lireObjectif } from '../noyau/objectif.js';
 import { TRAMES } from '../noyau/trames.js';
 import { enHtml, enMarkdown, parties, rubrique } from '../noyau/article.js';
 import { changerListe, changerPropriete, decouper, proprietes, remplacerCorps, sansCommentaires } from '../noyau/lire.js';
@@ -100,7 +101,8 @@ test( 'une fiche se découpe et se recolle sans changement, remplir un champ ne 
 		const { corps } = decouper( trame );
 		const m = lireFiche( corps );
 		assert.equal( ecrireFiche( m ), corps, nom );
-		assert.ok( compterChamps( m ).vides > 3, nom );
+		// La continuité n’a que des tableaux et une liste.
+		assert.ok( compterChamps( m ).vides > 3 || nom === 'continuite', nom );
 	}
 	const corps = decouper( TRAMES.nouvelle ).corps;
 	const m = lireFiche( corps );
@@ -225,4 +227,20 @@ test( 'un passage gardé se relit tel quel, et se retire sans toucher au reste',
 	assert.equal( remplacerPassage( '> A\n', lirePassages( '> A\n' )[ 0 ], ecrirePassage( 'A', 'b' ) ), '> A\n\nb\n' );
 	assert.equal( memePassage( 'a\u00A0b\nc', 'a b c' ), true );
 	assert.equal( portions( enUneLigne( texte ) ).map( ( p ) => p.t ).join( '' ), texte.replaceAll( '\n', ' ' ) );
+} );
+
+test( 'un objectif se lit comme un nombre, le compte du jour repart chaque matin', () => {
+	for ( const [ v, n ] of [ [ '12000', 12000 ], [ '12\u202F000', 12000 ], [ '12 000 signes', 12000 ], [ '900', 900 ], [ '', 0 ], [ undefined, 0 ], [ 'dix feuillets', 0 ], [ '12 à 15 000', 0 ], [ '-5', 0 ] ] ) {
+		assert.equal( lireObjectif( v ), n, String( v ) );
+	}
+	const un = compterJour( null, 'lundi', 'a', 100 );
+	assert.deepEqual( [ un.ecrits, un.neuf ], [ 0, true ] );
+	const deux = compterJour( un.garde, 'lundi', 'a', 160 );
+	assert.deepEqual( [ deux.ecrits, deux.neuf ], [ 60, false ] );
+	assert.equal( compterJour( deux.garde, 'lundi', 'a', 80 ).ecrits, -20 );
+	assert.deepEqual( compterJour( deux.garde, 'lundi', 'b', 5 ).garde.textes, { a: 100, b: 5 } );
+	// La page est restée ouverte la nuit : la journée part du dernier compte vu.
+	const mardi = compterJour( deux.garde, 'mardi', 'a', 170, 160 );
+	assert.deepEqual( [ mardi.ecrits, mardi.garde.textes ], [ 10, { a: 160 } ] );
+	assert.equal( compterJour( { jour: 'mardi', textes: 'abîmé' }, 'mardi', 'a', 3 ).ecrits, 0 );
 } );

@@ -5,17 +5,22 @@ import { compterCommentaires, decouper, proprietes, sansCommentaires } from '../
 import { compter } from '../noyau/texte.js';
 import { tapuscrire } from '../noyau/tapuscrit.js';
 import { ajuster, dessinerFiche } from './fiche.js';
+import { suivreGlisser } from './glisser.js';
 import { Documentation } from './documentation.js';
 import { MurAffiche } from './mur.js';
 import { compterChamps, ecrireFiche, lireFiche } from '../noyau/fiche.js';
 import { enHtml, enMarkdown, parties } from '../noyau/article.js';
 import { intituler, lireChapitre } from '../noyau/roman.js';
 import { bibliographie, citations, deployer, ecrireCitation } from '../noyau/essai.js';
+import { compterJour, lireObjectif } from '../noyau/objectif.js';
 import { enUneLigne } from '../noyau/passages.js';
 import { Conflit, Projet, creerTexte, modele, trouverTextes } from '../noyau/projet.js';
 import { arreter, choisirDossier, choisirEmplacement, dossiersDuCoffre, emplacements, etatRelais, installerVersion, lireNote, parcourir, versionPubliee } from '../noyau/relais.js';
 
-const ETATS = [ 'À écrire', 'En cours', 'Écrit' ];
+const ETATS = [ 'À écrire', 'En cours', 'Écrit', 'Relu' ];
+const PASTILLES = { 'À écrire': 'vide', 'En cours': 'moitie', Écrit: 'pleine', Relu: 'relue' };
+// L’export « terminées » prend ces deux états.
+const TERMINES = [ 'Écrit', 'Relu' ];
 const DELAI = 2000;
 const CONTEXTES = [ 'Billet', 'Carnet', 'Substack', 'Agence', 'Tutoriel', 'Page de vente', 'Client' ];
 const ETAPES = [ 'Fin à trouver', 'Plan', 'Documentation', 'Premier jet', 'Repos', 'Reprise', 'Relecture', 'Publié' ];
@@ -288,7 +293,7 @@ async function ouvrirTexte( { dossier, chemin }, neuf = false ) {
 	for ( const e of document.querySelectorAll( '.article-seul' ) ) {
 		e.hidden = ! projet.article;
 	}
-	for ( const [ classe, oui ] of [ [ 'roman-seul', projet.roman ], [ 'essai-seul', projet.essai ], [ 'fond-seul', projet.fond ], [ 'notes-seul', projet.avecNotes ], [ 'chapitres-seul', projet.parChapitres ], [ 'sources-seul', projet.avecSources ] ] ) {
+	for ( const [ classe, oui ] of [ [ 'fiction-seule', projet.recit ], [ 'essai-seul', projet.essai ], [ 'fond-seul', projet.fond ], [ 'notes-seul', projet.avecNotes ], [ 'chapitres-seul', projet.parChapitres ], [ 'sources-seul', projet.avecSources ] ] ) {
 		for ( const e of document.querySelectorAll( `.${ classe }` ) ) {
 			e.hidden = ! oui;
 		}
@@ -528,7 +533,9 @@ function boutonScene( scene, rang ) {
 	const li = element( 'li' );
 	const b = element( 'button' );
 	b.type = 'button';
-	b.append( element( 'span', rang ? `${ rang }. ${ scene.titre }` : scene.titre ), element( 'span', String( scene.p.etat || 'Sans état' ), 'etat' ) );
+	b.dataset.scene = scene.nom;
+	const etat = String( scene.p.etat || 'Sans état' );
+	b.append( element( 'span', rang ? `${ rang }. ${ scene.titre }` : scene.titre ), element( 'span', etat, PASTILLES[ etat ] ? `etat pastille ${ PASTILLES[ etat ] }` : 'etat' ) );
 	if ( scene.nom === ouverte ) {
 		b.setAttribute( 'aria-current', 'true' );
 	}
@@ -550,7 +557,7 @@ function afficher() {
 	const montrer = ( oui, ...ids ) => ids.forEach( ( id ) => {
 		$( id ).hidden = ! oui;
 	} );
-	montrer( ! note && ! projet.article, 'monter', 'descendre', 'placer', 'etat', 'etat-nom' );
+	montrer( ! note && ! projet.article, 'monter', 'descendre', 'placer', 'etat', 'etat-nom', 'rang', 'rang-nom' );
 	montrer( ! note && projet.parChapitres, 'chapitre', 'chapitre-nom' );
 	montrer( projet.article && projet.nomFiche, 'contexte', 'contexte-nom' );
 	montrer( projet.nomFiche && ( projet.article || ouverte === projet.nomFiche ), 'etape', 'etape-nom' );
@@ -581,6 +588,7 @@ function blocChapitre( c ) {
 	const d = element( 'details', '', 'chapitre' );
 	d.open = ! replies.has( c.cle ) || c.scenes.some( ( s ) => s.nom === ouverte );
 	const tete = element( 'summary' );
+	d.dataset.chapitre = c.valeur;
 	tete.append( element( 'span', intituler( c ) ), element( 'span', nombre( c.scenes.reduce( ( t, s ) => t + signesDe( s ), 0 ) ), 'etat' ) );
 	tete.lastChild.setAttribute( 'aria-label', pluriel( c.scenes.reduce( ( t, s ) => t + signesDe( s ), 0 ), 'signe' ) );
 	const ol = element( 'ol' );
@@ -673,6 +681,9 @@ function montrerFiche( note ) {
 		}
 		$( 'plan' ).querySelector( '[aria-current] .etat' ).textContent = resteARemplir( compterChamps( morceaux ).vides );
 	} ) );
+	if ( note.nom === projet.nomFiche ) {
+		$( 'formulaire-champs' ).prepend( champObjectif( note ) );
+	}
 	const genre = note.nom.split( '/' )[ 2 ] && note.nom.split( '/' )[ 1 ];
 	if ( genre ) {
 		$( 'formulaire-champs' ).prepend(
@@ -744,10 +755,59 @@ function afficherGestes() {
 	if ( projet.parChapitres ) {
 		remplirChapitres( $( 'chapitre' ), lireChapitre( scene.p.chapitre ).cle );
 	}
+	const voisines = voisinesDe( scene );
+	montrerRangs( voisines.indexOf( scene ), voisines.length );
 	$( 'placer' ).textContent = rang < 0 ? 'Placer dans le plan' : 'Retirer du plan';
 }
 
+/* Les scènes qui se numérotent avec celle-ci : tout le plan, ou son chapitre. */
+function voisinesDe( scene ) {
+	return projet.parChapitres ? projet.chapitres.find( ( c ) => c.scenes.includes( scene ) )?.scenes ?? [] : projet.placees;
+}
+
+function montrerRangs( rang, combien ) {
+	$( 'rang' ).hidden = $( 'rang-nom' ).hidden = rang < 0 || projet.article;
+	$( 'rang' ).replaceChildren( ...Array.from( { length: combien }, ( _, i ) => new Option( `${ i + 1 } sur ${ combien }`, String( i ), false, i === rang ) ) );
+}
+
+/* Le compte du jour reste dans ce navigateur. « connus » : le dernier total vu, d’où part une nouvelle journée. */
+let connus = null;
+let departs = null;
+function signesDuJour( total ) {
+	const cle = `${ racine.id }/${ cheminOuvert }`;
+	const d = new Date();
+	if ( ! departs ) {
+		try {
+			departs = JSON.parse( choixGarde( 'signes-du-jour' ) );
+		} catch {}
+	}
+	const { garde, neuf, ecrits } = compterJour( departs, `${ d.getFullYear() }-${ d.getMonth() + 1 }-${ d.getDate() }`, cle, total, connus?.cle === cle ? connus.total : total );
+	departs = garde;
+	connus = { cle, total };
+	if ( neuf ) {
+		garderChoix( 'signes-du-jour', JSON.stringify( garde ) );
+	}
+	return ecrits;
+}
+
+/* L’objectif du texte, sa barre et les signes du jour. */
+function afficherObjectif() {
+	const ici = ouverte && ! enNote() ? compter( $( 'texte' ).value ).signes : 0;
+	const compte = ( scenes ) => scenes.reduce( ( t, s ) => t + ( s.nom === ouverte ? ici : signesDe( s ) ), 0 );
+	const total = compte( projet.placees );
+	// Une scène retirée du plan n’est pas effacée : le compte du jour la garde.
+	const jour = signesDuJour( compte( projet.scenes ) );
+	const voulu = lireObjectif( proprietes( projet.fiche ).objectif );
+	const part = voulu && Math.floor( total * 100 / voulu );
+	$( 'objectif' ).hidden = ! voulu && ! jour;
+	$( 'objectif-texte' ).hidden = $( 'objectif-barre' ).hidden = ! voulu;
+	$( 'objectif-texte' ).textContent = voulu ? `Objectif : ${ nombre( total ) } sur ${ pluriel( voulu, 'signe' ) }, ${ nombre( part ) } %` : '';
+	$( 'objectif-barre' ).value = Math.min( part, 100 );
+	$( 'jour' ).textContent = `Aujourd’hui : ${ jour > 0 ? '+ ' : jour < 0 ? '− ' : '' }${ pluriel( Math.abs( jour ), 'signe' ) }`;
+}
+
 function afficherComptes() {
+	afficherObjectif();
 	if ( ! ouverte || enNote() ) {
 		$( 'comptes' ).textContent = '';
 		return;
@@ -832,6 +892,47 @@ function champPropriete( nom, valeur, changer, choix ) {
 	} );
 	e.addEventListener( 'change', garder );
 	p.append( l, e );
+	return p;
+}
+
+/* L’objectif, dans la fiche du texte. Une réponse sans nombre est refusée. */
+function champObjectif( fiche ) {
+	const p = element( 'div', '', 'champ' );
+	const l = element( 'label', 'Objectif, en signes (facultatif)' );
+	const e = element( 'input' );
+	const aide = element( 'p', 'Espaces comprises. La barre s’affiche sous le texte.', 'aide' );
+	const refus = element( 'p', '', 'erreur' );
+	e.id = l.htmlFor = `propriete-${ ++propriete }`;
+	e.type = 'text';
+	e.inputMode = 'numeric';
+	e.autocomplete = 'off';
+	aide.id = `${ e.id }-aide`;
+	refus.id = `${ e.id }-erreur`;
+	refus.setAttribute( 'role', 'alert' );
+	e.setAttribute( 'aria-describedby', `${ aide.id } ${ refus.id }` );
+	let connu = lireObjectif( fiche.p.objectif );
+	const ecrit = [].concat( fiche.p.objectif ?? '' ).join( ' ' );
+	e.value = connu ? nombre( connu ) : ecrit;
+	const garder = async () => {
+		clearTimeout( attente );
+		enAttente.delete( garder );
+		const voulu = lireObjectif( e.value );
+		const faux = Boolean( e.value.trim() ) && ! voulu;
+		refus.textContent = faux ? 'Il faut un nombre de signes, par exemple 12 000. L’objectif n’a pas changé.' : '';
+		e.setAttribute( 'aria-invalid', String( faux ) );
+		if ( ! faux && voulu !== connu ) {
+			connu = voulu;
+			await agir( () => projet.changerFiche( 'objectif', voulu ? String( voulu ) : '' ), voulu ? `Objectif : ${ pluriel( voulu, 'signe' ) }` : 'Objectif retiré' );
+		}
+	};
+	let attente;
+	e.addEventListener( 'input', () => {
+		enAttente.add( garder );
+		clearTimeout( attente );
+		attente = setTimeout( garder, DELAI );
+	} );
+	e.addEventListener( 'change', garder );
+	p.append( l, e, aide, refus );
 	return p;
 }
 
@@ -963,8 +1064,8 @@ async function montrerSources() {
 
 const nomDuLien = ( lien ) => String( lien ).replace( /^\[\[|\]\]$/g, '' ).split( '|' ).at( -1 ).split( '/' ).at( -1 );
 
-/* Qui perçoit, qui est là, où et quand. */
-function blocsRoman( scene ) {
+/* Qui est là et où. Un roman dit aussi qui perçoit et quand. */
+function blocsPresence( scene ) {
 	const champ = ( nom, cle ) => champPropriete( nom, scene.p[ cle ], ( v ) => projet.changer( scene.nom, cle, v ) );
 	const relire = async ( action, annonce ) => {
 		await agir( action, annonce );
@@ -1033,7 +1134,8 @@ function blocsRoman( scene ) {
 		e.addEventListener( 'change', () => agir( () => projet.changer( scene.nom, 'lieu', e.value && JSON.stringify( e.value ) ), 'Lieu : enregistré' ) );
 		p.append( l, e );
 	}
-	return [ champ( 'Qui perçoit', 'qui_percoit' ), groupe, lieux.length ? p : champ( 'Lieu', 'lieu' ), champ( 'Moment', 'moment' ) ];
+	const ou = lieux.length ? p : champ( 'Lieu', 'lieu' );
+	return projet.roman ? [ champ( 'Qui perçoit', 'qui_percoit' ), groupe, ou, champ( 'Moment', 'moment' ) ] : [ groupe, ou ];
 }
 
 async function montrerReperes( scene ) {
@@ -1045,7 +1147,7 @@ async function montrerReperes( scene ) {
 		zone.replaceChildren( element( 'p', projet.essai ? 'Ouvrez une section pour voir son idée, ses points à trancher et les sources à citer.' : 'Ouvrez une scène pour voir ses fils, ses points à trancher et ses faits.' ) );
 		return;
 	}
-	const blocs = projet.roman ? blocsRoman( scene ) : [];
+	const blocs = projet.recit ? blocsPresence( scene ) : [];
 	blocs.push( ...( projet.essai ? [ [ 'idee', 'Ce que la section démontre' ], [ 'a_trancher', 'À trancher' ] ] : [ [ 'fil_1', 'Fil 1' ], [ 'fil_2', 'Fil 2' ], ...( projet.roman ? [ [ 'fil_3', 'Fil 3' ] ] : [] ), [ 'a_trancher', 'À trancher' ] ] )
 		.map( ( [ cle, titre ] ) => champPropriete( titre, scene.p[ cle ], ( v ) => projet.changer( scene.nom, cle, v ) ) ) );
 	const faits = await projet.documents( scene ).catch( () => [] );
@@ -1234,7 +1336,7 @@ function choixExport() {
 
 function scenesExportees( choix ) {
 	const chapitre = projet.parChapitres ? $( 'de-chapitre' ).value : '';
-	return projet.placees.filter( ( s ) => ( ! chapitre || lireChapitre( s.p.chapitre ).cle === chapitre ) && signesDe( s ) && ( projet.article || choix.scenes === 'toutes' || s.p.etat === 'Écrit' ) );
+	return projet.placees.filter( ( s ) => ( ! chapitre || lireChapitre( s.p.chapitre ).cle === chapitre ) && signesDe( s ) && ( projet.article || choix.scenes === 'toutes' || TERMINES.includes( s.p.etat ) ) );
 }
 
 /* Les fiches de source, lues à l’ouverture de l’export. */
@@ -1745,6 +1847,15 @@ const deplacer = ( pas ) => async () => {
 	const rang = projet.placees.findIndex( ( s ) => s.nom === ouverte );
 	agir( () => projet.placer( ouverte, rang + pas ), `${ dire( 'Scène' ) } déplacée au rang ${ rang + pas + 1 }` );
 };
+
+/* Place une scène au rang voulu, dans le plan ou dans un chapitre. */
+async function deplacerAu( nom, position, chapitre ) {
+	const { titre } = projet.trouver( nom );
+	await agir( () => projet.parChapitres ? projet.ranger( nom, chapitre, position ) : projet.placer( nom, position ), `« ${ titre } » déplacée au rang ${ position + 1 }${ projet.parChapitres && chapitre ? `, dans « ${ intituler( lireChapitre( chapitre ) ) } »` : '' }` );
+}
+$( 'rang' ).addEventListener( 'change', ( e ) => deplacerAu( ouverte, Number( e.target.value ), projet.parChapitres ? lireChapitre( projet.trouver( ouverte ).p.chapitre ).valeur : '' ) );
+suivreGlisser( $( 'plan' ), deplacerAu );
+
 $( 'monter' ).addEventListener( 'click', deplacer( -1 ) );
 $( 'descendre' ).addEventListener( 'click', deplacer( 1 ) );
 $( 'placer' ).addEventListener( 'click', () => {

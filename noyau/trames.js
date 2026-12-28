@@ -8,6 +8,7 @@ titre: "{{texte}}"
 etape: Fin à trouver
 repos_jusqu_au:
 passage:
+objectif:
 ---
 
 %% etape : Fin à trouver, Plan, Documentation, Premier jet, Repos, Reprise, Relecture, Publié. passage, pendant la reprise : Structure, Coupes, Point de vue, Phrase. %%
@@ -27,6 +28,8 @@ Que comprend-il sans que le texte le dise ?
 À décider
 
 ## La fiche
+
+**Le concept** (l’idée de forme qui porte le texte) : à décider
 
 **Narrateur (qui parle, à quelle personne)** : à décider
 
@@ -61,6 +64,7 @@ contexte:
 etape: Fin à trouver
 repos_jusqu_au:
 passage:
+objectif:
 ---
 
 %% etape : Fin à trouver, Plan, Documentation, Premier jet, Repos, Reprise, Relecture, Publié. Pour un article, « Fin à trouver » veut dire que la thèse manque. %%
@@ -124,6 +128,7 @@ contexte:
 etape: Fin à trouver
 repos_jusqu_au:
 passage:
+objectif:
 ---
 
 %% etape : Fin à trouver, Plan, Documentation, Premier jet, Repos, Reprise, Relecture, Publié. Pour un article de fond, « Fin à trouver » veut dire que la thèse manque. %%
@@ -277,33 +282,13 @@ a_jour_au: "{{date}}"
 
 # Continuité
 
-%% Une seule par nouvelle, à la racine de son dossier. La relire avant une scène, la compléter après. Y noter ce que le texte fixe, en peu de mots. Les faits et les sources restent dans « Dossier ». %%
+%% Une seule par nouvelle, à la racine de son dossier. La relire avant une scène, la compléter après. Y noter ce que le texte fixe, en peu de mots. Les personnages et les lieux ont leurs fiches. Les faits et les sources restent dans « Dossier ». %%
 
 %% Écrire « ouvert » quand rien n’est décidé. Un choix qui change se corrige ici d’abord, puis dans les scènes. %%
-
-## Personnages
-
-%% Un bloc par personnage. %%
-
-### Nom
-
-Né en, âge pendant le récit :
-
-Ce que l’on voit de lui (un ou deux traits, toujours les mêmes) :
-
-Ce qu’il perçoit :
-
-Ce qu’il ignore, et jusqu’à quelle scène :
 
 ## Dates et durées
 
 | Quand | Ce qui arrive | Scène | État |
-| --- | --- | --- | --- |
-|  |  |  |  |
-
-## Lieux
-
-| Lieu | Ce qui ne change pas | Ce qui change | Scène |
 | --- | --- | --- | --- |
 |  |  |  |  |
 
@@ -334,6 +319,7 @@ titre: "{{texte}}"
 etape: Fin à trouver
 repos_jusqu_au:
 passage:
+objectif:
 ---
 
 %% etape : Fin à trouver, Plan, Documentation, Premier jet, Repos, Reprise, Relecture, Publié. passage, pendant la reprise : Structure, Coupes, Point de vue, Phrase. %%
@@ -369,6 +355,8 @@ Que comprend-il sans que le texte le dise ?
 **Fil 3**, s’il existe : à décider
 
 ## La voix
+
+**Le concept** (l’idée de forme qui porte le texte) : à décider
 
 **Narrateur (qui parle, à quelle personne)** : à décider
 
@@ -406,6 +394,7 @@ titre: "{{texte}}"
 etape: Fin à trouver
 repos_jusqu_au:
 passage:
+objectif:
 ---
 
 %% etape : Fin à trouver, Plan, Documentation, Premier jet, Repos, Reprise, Relecture, Publié. Pour un essai, « Fin à trouver » veut dire que la thèse manque. %%
@@ -441,6 +430,8 @@ passage:
 **Ce qu’il saura ou pensera après** : à décider
 
 ## La voix
+
+**Le concept** (l’idée de forme qui porte le texte) : à décider
 
 **Je, nous, ou sans personne** : à décider
 
@@ -548,6 +539,88 @@ Ce qui a changé entre le début et la fin du roman :
 
 %% Lien vers le dossier, ou « invention ». %%
 `,
+	// Celles d’une nouvelle. « Continuité » portait ces questions avant la version 0.19.0.
+	personnage_de_nouvelle: `---
+type: personnage
+role:
+veut:
+ignore:
+change:
+premiere_scene:
+---
+
+# {{title}}
+
+## Ce qui le fait agir
+
+Ce qu’il veut :
+
+Ce qui l’en empêche :
+
+Ce qu’il cache ou se cache :
+
+## Ce que l’on voit et que l’on entend
+
+%% Un ou deux traits, toujours les mêmes. Le reste s’invente en écrivant. %%
+
+Un geste à lui :
+
+Sa façon de parler (un mot qu’il dit, un mot qu’il ne dirait jamais) :
+
+Un objet, un vêtement, une marque :
+
+## Ce qu’il sait
+
+Ce qu’il perçoit :
+
+Ce qu’il ignore, et jusqu’à quelle scène :
+
+## Son temps
+
+%% Les dates qui comptent dans l’histoire. Elles évitent les contradictions d’âge. %%
+
+Né en, âge pendant le récit :
+
+Avant le début du récit :
+
+## Son trajet
+
+Au début :
+
+À la fin :
+
+La scène où il bascule :
+
+## Le récit vu par lui
+
+%% L’histoire racontée de son côté, en cinq lignes. Si elle n’existe pas, il est peut-être en trop. %%
+`,
+	lieu_de_nouvelle: `---
+type: lieu
+reel_ou_invente:
+modele:
+---
+
+# {{title}}
+
+%% Deux ou trois détails suffisent dans une scène. Noter ici de quoi choisir. %%
+
+La lumière, selon l’heure :
+
+Les bruits :
+
+L’odeur, la matière sous la main :
+
+Ce que l’on y fait, qui y vient :
+
+Ce qui ne change pas :
+
+Ce qui change, et dans quelle scène :
+
+## Sources
+
+%% Lien vers le dossier, ou « invention ». %%
+`,
 };
 
 /* L’en-tête d’une scène de roman. Son texte s’écrit au centre. */
@@ -579,3 +652,6 @@ a_trancher:
 dossier: []
 ---
 `;
+
+/* Une question retirée des trames, que les « Continuité » déjà écrites posent encore. */
+export const ANCIENNES_QUESTIONS = [ 'Ce que l’on voit de lui (un ou deux traits, toujours les mêmes) :' ];
