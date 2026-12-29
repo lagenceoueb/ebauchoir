@@ -23,7 +23,7 @@ await page.waitForSelector( '#formulaire textarea' );
 const F = `${ O }/Neuf/Fiche du texte.md`;
 const vierge = await texteDe( F );
 assert.equal( await page.evaluate( () => document.activeElement.labels[ 0 ].textContent.slice( 0, 12 ) ), 'Qu’est-ce qu' );
-assert.match( await page.textContent( '#notes-liste' ), /Fiche du texte12 à remplir.*Continuité4 à remplir/ );
+assert.match( await page.textContent( '#notes-liste' ), /Fiche du texte13 à remplir.*Continuité/ );
 assert.equal( await page.isVisible( '#texte' ), false );
 await photo( 'fiche-neuve' );
 await page.keyboard.type( 'Il part.' );
@@ -31,7 +31,7 @@ await page.getByLabel( 'Voix', { exact: true } ).fill( 'la mienne' );
 await page.locator( '#formulaire .points input' ).first().check();
 await sauve();
 assert.equal( await texteDe( F ), vierge.replace( 'et la fin ?\n\nÀ décider', 'et la fin ?\n\nIl part.' ).replace( '**Voix** : à décider', '**Voix** : la mienne' ).replace( '- [ ] Structure', '- [x] Structure' ) );
-assert.match( await page.textContent( '#notes-liste' ), /Fiche du texte10 à remplir/ );
+assert.match( await page.textContent( '#notes-liste' ), /Fiche du texte11 à remplir/ );
 await page.selectOption( '#etape', 'Plan' );
 await annonce( 'Plan' );
 assert.match( await texteDe( F ), /^etape: Plan$/m );
@@ -43,7 +43,7 @@ await page.getByLabel( 'Quand, ligne 1' ).fill( '1790' );
 await page.locator( '#formulaire button', { hasText: 'Ajouter une ligne' } ).first().click();
 await page.keyboard.type( '1914' );
 await sauve();
-assert.match( await texteDe( `${ O }/Neuf/Continuité.md` ), /\| 1790 \|  \|  \|  \|\n\| 1914 \|  \|  \|  \|\n\n## Lieux/ );
+assert.match( await texteDe( `${ O }/Neuf/Continuité.md` ), /\| 1790 \|  \|  \|  \|\n\| 1914 \|  \|  \|  \|\n\n## Ce qui revient/ );
 await photo( 'continuite' );
 
 // Conflit avec Obsidian sur la fiche.

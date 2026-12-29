@@ -1,5 +1,24 @@
 # Journal des versions
 
+## 0.20.0, 29 décembre 2026
+
+- Nouveau format « Animation », pour une histoire dessinée, courte et sans voix. Chaque scène a son script : un tableau, un écran par ligne, avec le texte à l’écran, le dessin et la durée.
+- L’outil additionne les durées et les compare à la « Durée visée » de la fiche. Il signale un écran sans durée ou de plus de douze mots.
+- Une fiche par dessin, dans « Dessins », rattachée à sa scène. Le plan dit combien il en reste à dessiner, et chaque dessin a sa carte sur le tableau blanc.
+- Deux étapes de plus pour ce format, après « Relecture » : « Dessins » et « Assemblage ».
+- « Sortir pour YouTube » prépare la liste des faits sourcés, pour la description, et la transcription minutée. Rien n’est publié.
+- Cette version contient aussi la 0.19.0 : objectif de signes, état « Relu », rang libre et fiches de la nouvelle.
+
+## 0.19.0, 28 décembre 2026
+
+- Objectif de signes : un nombre, en haut de la fiche du texte. Une barre montre ce qui est écrit, et « Aujourd’hui » compte les signes de la journée.
+- Nouvel état « Relu ». Dans le plan, une pastille rappelle l’état de chaque scène. L’export des scènes terminées prend « Écrit » et « Relu ».
+- « Rang », au-dessus du texte, place une scène où l’on veut. Elle se glisse aussi à la souris dans le plan, d’un chapitre à l’autre pour un roman ou un essai.
+- Avant de renuméroter le plan, l’outil vérifie toutes les scènes concernées. Si l’une d’elles a changé dans Obsidian, il ne touche à aucune.
+- Les nouvelles ont leurs fiches de personnages et de lieux, comme les romans : sous le plan, dans les repères de la scène et sur le tableau blanc.
+- Dans une nouvelle créée avec cette version, « Continuité » garde les dates, les détails qui reviennent, ce que chaque scène a fixé et les points à trancher. Les textes existants ne changent pas.
+- La fiche d’une nouvelle, d’un roman ou d’un essai demande aussi « Le concept ».
+
 ## 0.18.0, 28 décembre 2026
 
 - « Rechercher une mise à jour », en haut de l’écran, interroge GitHub tout de suite, à l’accueil comme pendant l’écriture. Plus besoin de quitter Ébauchoir pour voir une nouvelle version.

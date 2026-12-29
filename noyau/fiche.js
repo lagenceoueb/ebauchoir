@@ -5,7 +5,7 @@
  * remplir un champ ne change que ses propres lignes.
  */
 import { decouper } from './lire.js';
-import { TRAMES } from './trames.js';
+import { ANCIENNES_QUESTIONS, TRAMES } from './trames.js';
 
 const simple = ( t ) => t.replace( /['’]/g, '’' ).replace( /\s+/g, ' ' ).trim();
 const VIDE = /^à décider\.?$/i;
@@ -13,7 +13,7 @@ const LIBELLE = /^\*\*([^*]+)\*\*([^:\n]*?)\s*:/;
 const POINT = /^[-*] \[([ xX])\] ?(.*)$/;
 
 /* Les questions connues : une ligne d’une réponse qui finit par « ? » ne devient pas un champ. */
-const QUESTIONS = Object.values( TRAMES ).flatMap( ( t ) => decouper( t ).corps.split( '\n' ) ).map( simple ).filter( ( l ) => /[?:]$/.test( l ) && ! l.startsWith( '**' ) );
+const QUESTIONS = [ ...ANCIENNES_QUESTIONS, ...Object.values( TRAMES ).flatMap( ( t ) => decouper( t ).corps.split( '\n' ) ) ].map( simple ).filter( ( l ) => /[?:]$/.test( l ) && ! l.startsWith( '**' ) );
 
 function question( ligne ) {
 	const l = simple( ligne );

@@ -4,7 +4,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 
 const lire = ( f ) => readFileSync( new URL( f, import.meta.url ), 'utf8' );
 const somme = ( t ) => `sha256-${ createHash( 'sha256' ).update( t ).digest( 'base64' ) }`;
-const script = `'use strict';\n( () => {\n${ [ 'noyau/lire.js', 'noyau/texte.js', 'noyau/trames.js', 'noyau/fiche.js', 'noyau/article.js', 'noyau/roman.js', 'noyau/essai.js', 'noyau/passages.js', 'noyau/tapuscrit.js', 'noyau/projet.js', 'noyau/mur.js', 'noyau/relais.js', 'fenetre/mur.js', 'fenetre/fiche.js', 'fenetre/documentation.js', 'fenetre/fenetre.js' ]
+const script = `'use strict';\n( () => {\n${ [ 'noyau/lire.js', 'noyau/texte.js', 'noyau/trames.js', 'noyau/fiche.js', 'noyau/article.js', 'noyau/roman.js', 'noyau/essai.js', 'noyau/objectif.js', 'noyau/passages.js', 'noyau/animation.js', 'noyau/tapuscrit.js', 'noyau/projet.js', 'noyau/mur.js', 'noyau/relais.js', 'fenetre/mur.js', 'fenetre/fiche.js', 'fenetre/glisser.js', 'fenetre/documentation.js', 'fenetre/fenetre.js' ]
 	.map( ( f ) => `// ${ f }\n` + lire( f ).replace( /^import [\s\S]*?;\n/gm, '' ).replace( /^export /gm, '' ) ).join( '\n' ) }\n} )();\n`;
 const style = lire( 'fenetre/style.css' );
 // Les dessins, signés JmS, entrent dans la page : elle reste en un seul fichier.

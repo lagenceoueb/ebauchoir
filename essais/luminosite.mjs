@@ -12,6 +12,8 @@ const PAIRES = [
 	...[ 'fond', 'page', 'doux' ].flatMap( ( f ) => [ [ v( 'discret' ), v( f ), 4.5 ], [ v( 'accent' ), v( f ), 4.5 ] ] ),
 	...[ 'fond', 'page' ].flatMap( ( f ) => [ [ v( 'erreur' ), v( f ), 4.5 ], [ v( 'trait' ), v( f ), 3 ] ] ),
 	[ v( 'sur-accent' ), v( 'accent' ), 4.5 ],
+	// Les pastilles d’état, sur une scène ouverte ou survolée.
+	...[ 'fond', 'doux' ].flatMap( ( f ) => [ 'trait', 'en-cours', 'relu' ].map( ( n ) => [ v( n ), v( f ), 3 ] ) ),
 	...TEINTES.flatMap( ( t ) => [ [ t, v( 'fond' ), 3 ], [ v( 'encre' ), `color-mix(in srgb, ${ t } 9%, var(--page))`, 4.5 ], [ v( 'accent' ), `color-mix(in srgb, ${ t } 9%, var(--page))`, 4.5 ] ] ),
 ];
 const mesurer = () => page.evaluate( ( paires ) => {

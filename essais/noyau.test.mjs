@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { compterChamps, ecrireFiche, lireFiche, remplirListe, remplirTableau, repondre, reponse } from '../noyau/fiche.js';
+import { compterJour, lireObjectif } from '../noyau/objectif.js';
 import { TRAMES } from '../noyau/trames.js';
 import { enHtml, enMarkdown, parties, rubrique } from '../noyau/article.js';
 import { changerListe, changerPropriete, decouper, proprietes, remplacerCorps, sansCommentaires } from '../noyau/lire.js';
@@ -9,6 +10,7 @@ import { lireMur, manquants, suivre } from '../noyau/mur.js';
 import { intituler, lireChapitre, regrouper } from '../noyau/roman.js';
 import { bibliographie, citations, deployer, ecrireCitation } from '../noyau/essai.js';
 import { ecrirePassage, enUneLigne, lirePassages, memePassage, remplacerPassage } from '../noyau/passages.js';
+import { direDuree, dureeVisee, ecransDe, lireDuree, listerFaits, remarquesEcrans, transcrire } from '../noyau/animation.js';
 import { tapuscrire } from '../noyau/tapuscrit.js';
 
 const brut = "---\r\ntype: scène\r\nordre: 3\r\na_trancher: 'Âge : l''an'\r\ndossier: []\r\n---\r\n\r\nUn.\r\nDeux.\r\n";
@@ -100,7 +102,8 @@ test( 'une fiche se découpe et se recolle sans changement, remplir un champ ne 
 		const { corps } = decouper( trame );
 		const m = lireFiche( corps );
 		assert.equal( ecrireFiche( m ), corps, nom );
-		assert.ok( compterChamps( m ).vides > 3, nom );
+		// La continuité n’a que des tableaux et une liste, un dessin une seule question.
+		assert.ok( compterChamps( m ).vides > 3 || [ 'continuite', 'dessin' ].includes( nom ), nom );
 	}
 	const corps = decouper( TRAMES.nouvelle ).corps;
 	const m = lireFiche( corps );
@@ -225,4 +228,43 @@ test( 'un passage gardé se relit tel quel, et se retire sans toucher au reste',
 	assert.equal( remplacerPassage( '> A\n', lirePassages( '> A\n' )[ 0 ], ecrirePassage( 'A', 'b' ) ), '> A\n\nb\n' );
 	assert.equal( memePassage( 'a\u00A0b\nc', 'a b c' ), true );
 	assert.equal( portions( enUneLigne( texte ) ).map( ( p ) => p.t ).join( '' ), texte.replaceAll( '\n', ' ' ) );
+} );
+
+test( 'un objectif se lit comme un nombre, le compte du jour repart chaque matin', () => {
+	for ( const [ v, n ] of [ [ '12000', 12000 ], [ '12\u202F000', 12000 ], [ '12 000 signes', 12000 ], [ '900', 900 ], [ '', 0 ], [ undefined, 0 ], [ 'dix feuillets', 0 ], [ '12 à 15 000', 0 ], [ '-5', 0 ] ] ) {
+		assert.equal( lireObjectif( v ), n, String( v ) );
+	}
+	const un = compterJour( null, 'lundi', 'a', 100 );
+	assert.deepEqual( [ un.ecrits, un.neuf ], [ 0, true ] );
+	const deux = compterJour( un.garde, 'lundi', 'a', 160 );
+	assert.deepEqual( [ deux.ecrits, deux.neuf ], [ 60, false ] );
+	assert.equal( compterJour( deux.garde, 'lundi', 'a', 80 ).ecrits, -20 );
+	assert.deepEqual( compterJour( deux.garde, 'lundi', 'b', 5 ).garde.textes, { a: 100, b: 5 } );
+	// La page est restée ouverte la nuit : la journée part du dernier compte vu.
+	const mardi = compterJour( deux.garde, 'mardi', 'a', 170, 160 );
+	assert.deepEqual( [ mardi.ecrits, mardi.garde.textes ], [ 10, { a: 160 } ] );
+	assert.equal( compterJour( { jour: 'mardi', textes: 'abîmé' }, 'mardi', 'a', 3 ).ecrits, 0 );
+} );
+
+test( 'une durée se lit et se dit de plusieurs façons', () => {
+	for ( const [ ecrit, secondes ] of [ [ '6', 6 ], [ '6 s', 6 ], [ '6,5 s', 6.5 ], [ '1:10', 70 ], [ '1 min 10', 70 ], [ '1 min 10 s', 70 ], [ '2 minutes', 120 ], [ '1\'30"', 90 ], [ '', 0 ], [ '6 à 8 s', 0 ], [ 'court', 0 ], [ undefined, 0 ] ] ) {
+		assert.equal( lireDuree( ecrit ), secondes, ecrit );
+	}
+	assert.deepEqual( [ 0, 6.5, 60, 70, 59.96, .1 + .2 ].map( direDuree ), [ '0 s', '6,5 s', '1 min', '1 min 10 s', '1 min', '0,3 s' ] );
+	assert.equal( dureeVisee( TRAMES.animation ), 0 );
+	assert.equal( dureeVisee( TRAMES.animation.replace( '**Durée visée** : à décider', '**Durée visée** : 1 min 30 s' ) ), 90 );
+} );
+
+test( 'le script d’une animation donne ses écrans, ses remarques et sa transcription', () => {
+	const scene = ( lignes ) => ( { p: {}, corps: `## Le script\n\n| N° | Texte à l’écran | Dessin et mouvement | Durée |\n| --- | --- | --- | --- |\n${ lignes.map( ( l ) => `| ${ l.join( ' | ' ) } |\n` ).join( '' ) }` } );
+	const un = scene( [ [ '1', 'Il **attend**.', 'Le chat, assis', '7' ], [ '2', '', '', '' ], [ '3', '', 'Il se lève', '3 s' ] ] );
+	const deux = scene( [ [ '1', 'un deux trois quatre cinq six sept huit neuf dix onze douze treize', '', '55' ] ] );
+	assert.deepEqual( ecransDe( un ).map( ( e ) => [ e.rang, e.secondes, e.mots ] ), [ [ 1, 7, 2 ], [ 3, 3, 0 ] ] );
+	assert.deepEqual( remarquesEcrans( ecransDe( un ) ), [] );
+	assert.deepEqual( remarquesEcrans( ecransDe( deux ) ), [ 'écran 1, 13 mots' ] );
+	assert.ok( transcrire( [ un, deux ] ).startsWith( '0:00 Texte : Il attend.\nImage : Le chat, assis\n\n0:07 Image : Il se lève\n\n0:10 Texte : un deux' ), transcrire( [ un, deux ] ) );
+	const trois = scene( [ [ '1', 'Fin.', '', '6 à 8' ] ] );
+	assert.deepEqual( remarquesEcrans( ecransDe( trois ) ), [ 'écran 1, durée illisible (« 6 à 8 »)' ] );
+	assert.ok( transcrire( [ un, trois ] ).startsWith( 'Texte : Il attend.' ) );
+	assert.equal( listerFaits( [ { titre: 'Un fait <daté>', source: 'A. Nom, 1914, [gallica.bnf.fr](https://gallica.bnf.fr/x)', lien: 'https://gallica.bnf.fr/x' }, { titre: 'Autre', source: '', lien: 'https://b.fr' }, { titre: 'Seul', source: '', lien: '' } ] ), 'Un fait ‹daté›. Source : A. Nom, 1914, gallica.bnf.fr (https://gallica.bnf.fr/x)\nAutre. Source : https://b.fr\nSeul' );
 } );

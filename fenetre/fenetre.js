@@ -5,20 +5,28 @@ import { compterCommentaires, decouper, proprietes, sansCommentaires } from '../
 import { compter } from '../noyau/texte.js';
 import { tapuscrire } from '../noyau/tapuscrit.js';
 import { ajuster, dessinerFiche } from './fiche.js';
+import { suivreGlisser } from './glisser.js';
 import { Documentation } from './documentation.js';
 import { MurAffiche } from './mur.js';
 import { compterChamps, ecrireFiche, lireFiche } from '../noyau/fiche.js';
 import { enHtml, enMarkdown, parties } from '../noyau/article.js';
 import { intituler, lireChapitre } from '../noyau/roman.js';
 import { bibliographie, citations, deployer, ecrireCitation } from '../noyau/essai.js';
+import { compterJour, lireObjectif } from '../noyau/objectif.js';
+import { SIGNES_DESCRIPTION, direDuree, dureeDe, dureeVisee, ecransDe, estScript, lireEcrans, listerFaits, remarquesEcrans, transcrire } from '../noyau/animation.js';
 import { enUneLigne } from '../noyau/passages.js';
 import { Conflit, Projet, creerTexte, modele, trouverTextes } from '../noyau/projet.js';
 import { arreter, choisirDossier, choisirEmplacement, dossiersDuCoffre, emplacements, etatRelais, installerVersion, lireNote, parcourir, versionPubliee } from '../noyau/relais.js';
 
-const ETATS = [ 'À écrire', 'En cours', 'Écrit' ];
+const ETATS = [ 'À écrire', 'En cours', 'Écrit', 'Relu' ];
+const PASTILLES = { 'À écrire': 'vide', 'En cours': 'moitie', Écrit: 'pleine', Relu: 'relue' };
+// L’export « terminées » prend ces deux états.
+const TERMINES = [ 'Écrit', 'Relu' ];
 const DELAI = 2000;
 const CONTEXTES = [ 'Billet', 'Carnet', 'Substack', 'Agence', 'Tutoriel', 'Page de vente', 'Client' ];
 const ETAPES = [ 'Fin à trouver', 'Plan', 'Documentation', 'Premier jet', 'Repos', 'Reprise', 'Relecture', 'Publié' ];
+const ETAPES_ANIMATION = [ ...ETAPES.slice( 0, -1 ), 'Dessins', 'Assemblage', 'Publié' ];
+const ETATS_DESSIN = [ 'Existe', 'À dessiner', 'Dessiné', 'Assemblé' ];
 const EFFETS_POSSIBLES = [ 'appuie', 'nuance', 'contredit' ];
 const FAITS = [ 'À vérifier', 'Sourcé', 'À trancher' ];
 const ETATS_RECHERCHE = [ 'À chercher', 'En cours', 'Répondue', 'Sans réponse' ];
@@ -27,6 +35,7 @@ const EN_BREF = {
 	Personnages: [ [ 'role', 'Rôle' ], [ 'veut', 'Ce qu’il veut, en quelques mots' ], [ 'ignore', 'Ce qu’il ignore' ], [ 'change', 'Ce qui change pour lui' ], [ 'premiere_scene', 'Première scène' ] ],
 	Lieux: [ [ 'reel_ou_invente', 'Réel ou inventé' ], [ 'modele', 'Modèle' ] ],
 	Recherches: [ [ 'etat', 'État', ETATS_RECHERCHE ], [ 'reponse', 'Réponse, en une ligne' ] ],
+	Dessins: [ [ 'etat', 'État', ETATS_DESSIN ], [ 'scene', 'Scène', () => projet.scenes.map( ( s ) => projet.lienScene( s.nom ) ) ], [ 'personnage', 'Personnage', () => projet.fichesDe( 'Personnages' ).map( ( f ) => `[[${ f.titre }]]` ) ], [ 'pose', 'Pose' ], [ 'fichier', 'Fichier du dessin' ] ],
 };
 const NOUVEAU = '\u0000nouveau';
 const LECTURES = [ 'À lire', 'Lue', 'Écartée' ];
@@ -46,6 +55,8 @@ let propriete = 0;
 // Champs de repères tapés, pas encore enregistrés.
 const enAttente = new Set();
 const enNote = () => Boolean( ouverte?.startsWith( '/' ) );
+/* Une fiche et le script d’une animation se remplissent champ par champ. */
+const enFormulaire = () => Boolean( ouverte ) && ( enNote() || projet.animation );
 let modifiee = false;
 // Le dossier du texte ouvert, depuis la racine.
 let cheminOuvert = '';
@@ -58,6 +69,7 @@ let conflitDuMur = false;
 let replies = new Set();
 let chapitreModifie = null;
 let genreFiche = '';
+let sceneDuDessin = '';
 let file = Promise.resolve();
 
 /* Les écritures passent l’une après l’autre. */
@@ -288,15 +300,17 @@ async function ouvrirTexte( { dossier, chemin }, neuf = false ) {
 	for ( const e of document.querySelectorAll( '.article-seul' ) ) {
 		e.hidden = ! projet.article;
 	}
-	for ( const [ classe, oui ] of [ [ 'roman-seul', projet.roman ], [ 'essai-seul', projet.essai ], [ 'fond-seul', projet.fond ], [ 'notes-seul', projet.avecNotes ], [ 'chapitres-seul', projet.parChapitres ], [ 'sources-seul', projet.avecSources ] ] ) {
+	for ( const [ classe, oui ] of [ [ 'fiction-seule', projet.recit ], [ 'essai-seul', projet.essai ], [ 'fond-seul', projet.fond ], [ 'animation-seule', projet.animation ], [ 'notes-seul', projet.avecNotes ], [ 'chapitres-seul', projet.parChapitres ], [ 'sources-seul', projet.avecSources ] ] ) {
 		for ( const e of document.querySelectorAll( `.${ classe }` ) ) {
 			e.hidden = ! oui;
 		}
 	}
 	direPartout();
 	$( 'exporter' ).classList.toggle( 'principal', ! projet.article );
+	// Un script en tableau ne fait pas un tapuscrit.
+	$( 'exporter' ).hidden = projet.animation;
 	$( 'texte-nom' ).textContent = projet.article ? 'Texte de l’article' : dire( 'Texte de la scène' );
-	$( 'mur-vide-aide' ).textContent = projet.fond ? 'Il se construit avec votre article : la thèse, les parties, les recherches et leurs sources.' : projet.article ? 'Il se construit avec votre article : la thèse, les parties, les sources.' : projet.essai ? 'Il se construit avec votre essai : la thèse, les chapitres, les sections, les sources qu’elles citent.' : 'Il se construit avec vos scènes, leurs fils, leurs points à trancher et vos notes.';
+	$( 'mur-vide-aide' ).textContent = projet.fond ? 'Il se construit avec votre article : la thèse, les parties, les recherches et leurs sources.' : projet.article ? 'Il se construit avec votre article : la thèse, les parties, les sources.' : projet.essai ? 'Il se construit avec votre essai : la thèse, les chapitres, les sections, les sources qu’elles citent.' : projet.animation ? 'Il se construit avec vos scènes, leurs dessins, leurs points à trancher et vos notes.' : 'Il se construit avec vos scènes, leurs fils, leurs points à trancher et vos notes.';
 	$( 'guide-place' ).append( $( 'guide' ) );
 	$( 'atelier' ).hidden = false;
 	const premiere = projet.placees.find( ( s ) => s.p.etat === 'En cours' ) ?? projet.placees[ 0 ];
@@ -310,7 +324,7 @@ async function ouvrirTexte( { dossier, chemin }, neuf = false ) {
 		entrerDansFiche();
 	} else if ( premiere ) {
 		montrerScene( premiere.nom );
-		$( 'texte' ).focus();
+		ecrireIci();
 	} else {
 		$( projet.nomFiche ? 'nouvelle-scene' : 'creer-fiche' ).focus();
 	}
@@ -375,11 +389,7 @@ const HOTE = {
 		if ( nom !== ouverte || ! enCote() ) {
 			montrerScene( nom );
 		}
-		if ( enNote() ) {
-			entrerDansFiche();
-			return;
-		}
-		$( 'texte' ).focus();
+		ecrireIci();
 	},
 	racine: () => racine,
 	visible: () => murOuvert(),
@@ -463,6 +473,10 @@ async function surTableau( quoi, poser, annonce ) {
  * @param {Object} d     Document : cible du lien, titre, adresse.
  */
 async function placerPassage( texte, { cible, titre, lien } ) {
+	if ( projet.animation ) {
+		$( 'alerte' ).textContent = 'Le script d’une animation ne reçoit pas de passage. Posez-le sur le tableau blanc.';
+		return;
+	}
 	if ( projet.article ? ! await ouvrirArticle() : ! ouverte || enNote() ) {
 		if ( ! projet.article ) {
 			$( 'alerte' ).textContent = dire( 'Ouvrez d’abord la scène qui recevra le passage.' );
@@ -528,7 +542,9 @@ function boutonScene( scene, rang ) {
 	const li = element( 'li' );
 	const b = element( 'button' );
 	b.type = 'button';
-	b.append( element( 'span', rang ? `${ rang }. ${ scene.titre }` : scene.titre ), element( 'span', String( scene.p.etat || 'Sans état' ), 'etat' ) );
+	b.dataset.scene = scene.nom;
+	const etat = String( scene.p.etat || 'Sans état' );
+	b.append( element( 'span', rang ? `${ rang }. ${ scene.titre }` : scene.titre ), element( 'span', etat, PASTILLES[ etat ] ? `etat pastille ${ PASTILLES[ etat ] }` : 'etat' ) );
 	if ( scene.nom === ouverte ) {
 		b.setAttribute( 'aria-current', 'true' );
 	}
@@ -545,17 +561,17 @@ function afficher() {
 	}
 	const p = proprietes( projet.fiche );
 	remplirChoix( $( 'contexte' ), CONTEXTES, p.contexte, 'À choisir' );
-	remplirChoix( $( 'etape' ), ETAPES, p.etape, 'Sans étape' );
+	remplirChoix( $( 'etape' ), projet.animation ? ETAPES_ANIMATION : ETAPES, p.etape, 'Sans étape' );
 	const note = enNote();
 	const montrer = ( oui, ...ids ) => ids.forEach( ( id ) => {
 		$( id ).hidden = ! oui;
 	} );
-	montrer( ! note && ! projet.article, 'monter', 'descendre', 'placer', 'etat', 'etat-nom' );
+	montrer( ! note && ! projet.article, 'monter', 'descendre', 'placer', 'etat', 'etat-nom', 'rang', 'rang-nom' );
 	montrer( ! note && projet.parChapitres, 'chapitre', 'chapitre-nom' );
 	montrer( projet.article && projet.nomFiche, 'contexte', 'contexte-nom' );
 	montrer( projet.nomFiche && ( projet.article || ouverte === projet.nomFiche ), 'etape', 'etape-nom' );
-	montrer( ! note, 'couper', 'texte' );
-	montrer( note, 'formulaire' );
+	montrer( ! enFormulaire(), 'couper', 'texte' );
+	montrer( enFormulaire(), 'formulaire' );
 	const focus = document.activeElement?.closest( '#plan li' ) ? true : false;
 	afficherNotes();
 	if ( ! projet.article ) {
@@ -581,6 +597,7 @@ function blocChapitre( c ) {
 	const d = element( 'details', '', 'chapitre' );
 	d.open = ! replies.has( c.cle ) || c.scenes.some( ( s ) => s.nom === ouverte );
 	const tete = element( 'summary' );
+	d.dataset.chapitre = c.valeur;
 	tete.append( element( 'span', intituler( c ) ), element( 'span', nombre( c.scenes.reduce( ( t, s ) => t + signesDe( s ), 0 ) ), 'etat' ) );
 	tete.lastChild.setAttribute( 'aria-label', pluriel( c.scenes.reduce( ( t, s ) => t + signesDe( s ), 0 ), 'signe' ) );
 	const ol = element( 'ol' );
@@ -624,8 +641,11 @@ function remplirChapitres( liste, cle ) {
 
 function remplirChoix( liste, valeurs, actuelle, vide ) {
 	const v = String( actuelle || '' );
-	liste.replaceChildren( ...( valeurs.includes( v ) ? valeurs : [ v, ...valeurs ] ).map( ( e ) => new Option( e || vide, e, false, e === v ) ) );
+	liste.replaceChildren( ...( valeurs.includes( v ) ? valeurs : [ v, ...valeurs ] ).map( ( e ) => new Option( /^\[\[.*\]\]$/.test( e ) ? nomDuLien( e ) : e || vide, e, false, e === v ) ) );
 }
+
+/* Ces fiches montrent leur état dans le plan, les autres ce qui reste à remplir. */
+const PAR_ETAT = [ 'Recherches', 'Dessins' ];
 
 const resteARemplir = ( vides ) => vides ? `${ nombre( vides ) } à remplir` : '';
 
@@ -645,12 +665,12 @@ function afficherNotes() {
 		return li;
 	} ) );
 	$( 'creer-fiche' ).hidden = Boolean( projet.nomFiche );
-	for ( const [ id, genre ] of [ [ 'personnages-liste', 'Personnages' ], [ 'lieux-liste', 'Lieux' ], [ 'recherches-liste', 'Recherches' ] ] ) {
+	for ( const [ id, genre ] of [ [ 'personnages-liste', 'Personnages' ], [ 'lieux-liste', 'Lieux' ], [ 'recherches-liste', 'Recherches' ], [ 'dessins-liste', 'Dessins' ] ] ) {
 		$( id ).replaceChildren( ...projet.fichesDe( genre ).map( ( f ) => {
 			const li = element( 'li' );
 			const b = element( 'button' );
 			b.type = 'button';
-			b.append( element( 'span', f.titre ), element( 'span', genre === 'Recherches' ? String( f.p.etat || 'Sans état' ) : resteARemplir( compterChamps( f.nom === ouverte ? morceaux : lireFiche( f.corps ) ).vides ), 'etat' ) );
+			b.append( element( 'span', f.titre ), element( 'span', PAR_ETAT.includes( genre ) ? String( f.p.etat || 'Sans état' ) : resteARemplir( compterChamps( f.nom === ouverte ? morceaux : lireFiche( f.corps ) ).vides ), 'etat' ) );
 			if ( f.nom === ouverte ) {
 				b.setAttribute( 'aria-current', 'true' );
 			}
@@ -659,28 +679,56 @@ function afficherNotes() {
 			return li;
 		} ) );
 	}
+	const dessins = projet.fichesDe( 'Dessins' );
+	const aDessiner = dessins.filter( ( d ) => d.p.etat === ETATS_DESSIN[ 1 ] ).length;
+	$( 'dessins-bilan' ).textContent = dessins.length ? `${ nombre( aDessiner ) } à dessiner sur ${ nombre( dessins.length ) }` : '';
 }
 
 /* Le contenu complet de la fiche reste dans « texte », qui sert à l’enregistrement. */
 function montrerFiche( note ) {
 	morceaux = lireFiche( note.corps );
-	$( 'trame' ).hidden = note.nom !== projet.nomFiche || morceaux.some( ( m ) => m.type === 'titre' && m.niveau > 1 );
+	const genre = note.nom.split( '/' )[ 2 ] && note.nom.split( '/' )[ 1 ];
+	$( 'trame' ).textContent = enNote() ? 'Ajouter la trame à remplir' : 'Ajouter le tableau du script';
+	$( 'trame' ).hidden = enNote() ? note.nom !== projet.nomFiche || morceaux.some( ( m ) => m.type === 'titre' && m.niveau > 1 ) : morceaux.some( estScript );
 	$( 'formulaire-champs' ).replaceChildren( ...dessinerFiche( morceaux, () => {
 		$( 'texte' ).value = ecrireFiche( morceaux );
 		signalerSaisie();
-		if ( rechercheOuverte() ) {
+		if ( ! enNote() || PAR_ETAT.includes( genre ) ) {
 			return;
 		}
 		$( 'plan' ).querySelector( '[aria-current] .etat' ).textContent = resteARemplir( compterChamps( morceaux ).vides );
-	} ) );
-	const genre = note.nom.split( '/' )[ 2 ] && note.nom.split( '/' )[ 1 ];
+	}, enNote() ? null : mettreEcranEnChute ) );
+	if ( note.nom === projet.nomFiche && ! projet.animation ) {
+		$( 'formulaire-champs' ).prepend( champObjectif( note ) );
+	}
 	if ( genre ) {
 		$( 'formulaire-champs' ).prepend(
 			element( 'h3', 'En bref' ),
-			...EN_BREF[ genre ].map( ( [ cle, nom, choix ] ) => champPropriete( nom, note.p[ cle ], ( v ) => projet.changer( note.nom, cle, v ), choix ) ),
+			...EN_BREF[ genre ].map( ( [ cle, nom, choix ] ) => champPropriete( nom, note.p[ cle ], ( v ) => projet.changer( note.nom, cle, v ), typeof choix === 'function' ? choix() : choix ) ),
 		);
 	}
 	$( 'formulaire' ).scrollTop = 0;
+}
+
+/* Garde dans « Chutes » le texte d’un écran que l’on retire. */
+async function mettreEcranEnChute( texte ) {
+	try {
+		await enFile( () => projet.couper( ouverte, texte ) );
+	} catch ( erreur ) {
+		alerter( erreur );
+		return false;
+	}
+	$( 'annonce' ).textContent = 'Écran retiré. Une copie est dans « Chutes ».';
+	return true;
+}
+
+/* Place le curseur là où l’on écrit : la page, ou le premier champ. */
+function ecrireIci() {
+	if ( enFormulaire() ) {
+		entrerDansFiche();
+	} else {
+		$( 'texte' ).focus();
+	}
 }
 
 function entrerDansFiche() {
@@ -744,12 +792,86 @@ function afficherGestes() {
 	if ( projet.parChapitres ) {
 		remplirChapitres( $( 'chapitre' ), lireChapitre( scene.p.chapitre ).cle );
 	}
+	const voisines = voisinesDe( scene );
+	montrerRangs( voisines.indexOf( scene ), voisines.length );
 	$( 'placer' ).textContent = rang < 0 ? 'Placer dans le plan' : 'Retirer du plan';
 }
 
+/* Les scènes qui se numérotent avec celle-ci : tout le plan, ou son chapitre. */
+function voisinesDe( scene ) {
+	return projet.parChapitres ? projet.chapitres.find( ( c ) => c.scenes.includes( scene ) )?.scenes ?? [] : projet.placees;
+}
+
+function montrerRangs( rang, combien ) {
+	$( 'rang' ).hidden = $( 'rang-nom' ).hidden = rang < 0 || projet.article;
+	$( 'rang' ).replaceChildren( ...Array.from( { length: combien }, ( _, i ) => new Option( `${ i + 1 } sur ${ combien }`, String( i ), false, i === rang ) ) );
+}
+
+/* Le compte du jour reste dans ce navigateur. « connus » : le dernier total vu, d’où part une nouvelle journée. */
+let connus = null;
+let departs = null;
+function signesDuJour( total ) {
+	const cle = `${ racine.id }/${ cheminOuvert }`;
+	const d = new Date();
+	if ( ! departs ) {
+		try {
+			departs = JSON.parse( choixGarde( 'signes-du-jour' ) );
+		} catch {}
+	}
+	const { garde, neuf, ecrits } = compterJour( departs, `${ d.getFullYear() }-${ d.getMonth() + 1 }-${ d.getDate() }`, cle, total, connus?.cle === cle ? connus.total : total );
+	departs = garde;
+	connus = { cle, total };
+	if ( neuf ) {
+		garderChoix( 'signes-du-jour', JSON.stringify( garde ) );
+	}
+	return ecrits;
+}
+
+/* Les écrans d’une scène, tels qu’ils sont dans la fenêtre. */
+const ecransIci = ( s ) => s.nom === ouverte ? lireEcrans( morceaux ) : ecransDe( s );
+
+/* La durée d’une animation, comparée à celle de sa fiche, et les écrans à revoir. */
+function afficherDuree() {
+	const total = projet.placees.reduce( ( t, s ) => t + dureeDe( s, ecransIci( s ) ), 0 );
+	const visee = dureeVisee( projet.fiche );
+	$( 'objectif' ).hidden = $( 'objectif-texte' ).hidden = $( 'objectif-barre' ).hidden = ! visee;
+	$( 'objectif-texte' ).textContent = visee ? `Durée : ${ direDuree( total ) } sur ${ direDuree( visee ) }${ total > visee ? `, ${ direDuree( total - visee ) } de trop` : '' }` : '';
+	$( 'objectif-barre' ).value = visee && Math.min( total * 100 / visee, 100 );
+	$( 'jour' ).textContent = '';
+	const aRevoir = ouverte && ! enNote() ? remarquesEcrans( lireEcrans( morceaux ) ) : [];
+	$( 'ecrans' ).textContent = aRevoir.length ? `À revoir : ${ aRevoir.join( ' ; ' ) }.` : '';
+}
+
+/* L’objectif du texte, sa barre et les signes du jour. */
+function afficherObjectif() {
+	$( 'ecrans' ).hidden = ! projet.animation;
+	if ( projet.animation ) {
+		afficherDuree();
+		return;
+	}
+	const ici = ouverte && ! enNote() ? compter( $( 'texte' ).value ).signes : 0;
+	const compte = ( scenes ) => scenes.reduce( ( t, s ) => t + ( s.nom === ouverte ? ici : signesDe( s ) ), 0 );
+	const total = compte( projet.placees );
+	// Une scène retirée du plan n’est pas effacée : le compte du jour la garde.
+	const jour = signesDuJour( compte( projet.scenes ) );
+	const voulu = lireObjectif( proprietes( projet.fiche ).objectif );
+	const part = voulu && Math.floor( total * 100 / voulu );
+	$( 'objectif' ).hidden = ! voulu && ! jour;
+	$( 'objectif-texte' ).hidden = $( 'objectif-barre' ).hidden = ! voulu;
+	$( 'objectif-texte' ).textContent = voulu ? `Objectif : ${ nombre( total ) } sur ${ pluriel( voulu, 'signe' ) }, ${ nombre( part ) } %` : '';
+	$( 'objectif-barre' ).value = Math.min( part, 100 );
+	$( 'jour' ).textContent = `Aujourd’hui : ${ jour > 0 ? '+ ' : jour < 0 ? '− ' : '' }${ pluriel( Math.abs( jour ), 'signe' ) }`;
+}
+
 function afficherComptes() {
+	afficherObjectif();
 	if ( ! ouverte || enNote() ) {
 		$( 'comptes' ).textContent = '';
+		return;
+	}
+	if ( projet.animation ) {
+		const resumer = ( scenes ) => `${ pluriel( scenes.reduce( ( t, s ) => t + ecransIci( s ).length, 0 ), 'écran' ) }, ${ direDuree( scenes.reduce( ( t, s ) => t + dureeDe( s, ecransIci( s ) ), 0 ) ) }`;
+		$( 'comptes' ).textContent = `Scène : ${ resumer( [ projet.trouver( ouverte ) ] ) }. Animation : ${ resumer( projet.placees ) }.`;
 		return;
 	}
 	const ici = compter( $( 'texte' ).value );
@@ -772,7 +894,7 @@ function montrerScene( nom ) {
 	$( 'texte' ).setSelectionRange( scene.corps.length, scene.corps.length );
 	$( 'enregistrement' ).textContent = '';
 	remplirChoix( $( 'etat' ), ETATS, scene.p.etat, 'Sans état' );
-	if ( enNote() ) {
+	if ( enFormulaire() ) {
 		montrerFiche( scene );
 	}
 	afficher();
@@ -832,6 +954,47 @@ function champPropriete( nom, valeur, changer, choix ) {
 	} );
 	e.addEventListener( 'change', garder );
 	p.append( l, e );
+	return p;
+}
+
+/* L’objectif, dans la fiche du texte. Une réponse sans nombre est refusée. */
+function champObjectif( fiche ) {
+	const p = element( 'div', '', 'champ' );
+	const l = element( 'label', 'Objectif, en signes (facultatif)' );
+	const e = element( 'input' );
+	const aide = element( 'p', 'Espaces comprises. La barre s’affiche sous le texte.', 'aide' );
+	const refus = element( 'p', '', 'erreur' );
+	e.id = l.htmlFor = `propriete-${ ++propriete }`;
+	e.type = 'text';
+	e.inputMode = 'numeric';
+	e.autocomplete = 'off';
+	aide.id = `${ e.id }-aide`;
+	refus.id = `${ e.id }-erreur`;
+	refus.setAttribute( 'role', 'alert' );
+	e.setAttribute( 'aria-describedby', `${ aide.id } ${ refus.id }` );
+	let connu = lireObjectif( fiche.p.objectif );
+	const ecrit = [].concat( fiche.p.objectif ?? '' ).join( ' ' );
+	e.value = connu ? nombre( connu ) : ecrit;
+	const garder = async () => {
+		clearTimeout( attente );
+		enAttente.delete( garder );
+		const voulu = lireObjectif( e.value );
+		const faux = Boolean( e.value.trim() ) && ! voulu;
+		refus.textContent = faux ? 'Il faut un nombre de signes, par exemple 12 000. L’objectif n’a pas changé.' : '';
+		e.setAttribute( 'aria-invalid', String( faux ) );
+		if ( ! faux && voulu !== connu ) {
+			connu = voulu;
+			await agir( () => projet.changerFiche( 'objectif', voulu ? String( voulu ) : '' ), voulu ? `Objectif : ${ pluriel( voulu, 'signe' ) }` : 'Objectif retiré' );
+		}
+	};
+	let attente;
+	e.addEventListener( 'input', () => {
+		enAttente.add( garder );
+		clearTimeout( attente );
+		attente = setTimeout( garder, DELAI );
+	} );
+	e.addEventListener( 'change', garder );
+	p.append( l, e, aide, refus );
 	return p;
 }
 
@@ -963,8 +1126,8 @@ async function montrerSources() {
 
 const nomDuLien = ( lien ) => String( lien ).replace( /^\[\[|\]\]$/g, '' ).split( '|' ).at( -1 ).split( '/' ).at( -1 );
 
-/* Qui perçoit, qui est là, où et quand. */
-function blocsRoman( scene ) {
+/* Qui est là et où. Un roman dit aussi qui perçoit et quand. */
+function blocsPresence( scene ) {
 	const champ = ( nom, cle ) => champPropriete( nom, scene.p[ cle ], ( v ) => projet.changer( scene.nom, cle, v ) );
 	const relire = async ( action, annonce ) => {
 		await agir( action, annonce );
@@ -1033,7 +1196,23 @@ function blocsRoman( scene ) {
 		e.addEventListener( 'change', () => agir( () => projet.changer( scene.nom, 'lieu', e.value && JSON.stringify( e.value ) ), 'Lieu : enregistré' ) );
 		p.append( l, e );
 	}
-	return [ champ( 'Qui perçoit', 'qui_percoit' ), groupe, lieux.length ? p : champ( 'Lieu', 'lieu' ), champ( 'Moment', 'moment' ) ];
+	const ou = lieux.length ? p : champ( 'Lieu', 'lieu' );
+	return projet.roman ? [ champ( 'Qui perçoit', 'qui_percoit' ), groupe, ou, champ( 'Moment', 'moment' ) ] : [ groupe, ou ];
+}
+
+/* Les dessins dont une scène d’animation a besoin. */
+function blocsDessins( scene ) {
+	const dessins = projet.dessinsDe( scene );
+	const ul = element( 'ul', '', 'dessins' );
+	ul.append( ...dessins.map( ( d ) => {
+		const li = element( 'li' );
+		const b = element( 'button', d.titre );
+		b.type = 'button';
+		b.addEventListener( 'click', () => ouvrirScene( d.nom ) );
+		li.append( b, element( 'span', String( d.p.etat || 'Sans état' ), 'etat' ) );
+		return li;
+	} ) );
+	return [ element( 'h3', 'Dessins de la scène' ), dessins.length ? ul : element( 'p', 'Aucun dessin pour l’instant. Créez-en un sous le plan.', 'aide' ) ];
 }
 
 async function montrerReperes( scene ) {
@@ -1045,9 +1224,16 @@ async function montrerReperes( scene ) {
 		zone.replaceChildren( element( 'p', projet.essai ? 'Ouvrez une section pour voir son idée, ses points à trancher et les sources à citer.' : 'Ouvrez une scène pour voir ses fils, ses points à trancher et ses faits.' ) );
 		return;
 	}
-	const blocs = projet.roman ? blocsRoman( scene ) : [];
+	const blocs = projet.recit ? blocsPresence( scene ) : [];
 	blocs.push( ...( projet.essai ? [ [ 'idee', 'Ce que la section démontre' ], [ 'a_trancher', 'À trancher' ] ] : [ [ 'fil_1', 'Fil 1' ], [ 'fil_2', 'Fil 2' ], ...( projet.roman ? [ [ 'fil_3', 'Fil 3' ] ] : [] ), [ 'a_trancher', 'À trancher' ] ] )
 		.map( ( [ cle, titre ] ) => champPropriete( titre, scene.p[ cle ], ( v ) => projet.changer( scene.nom, cle, v ) ) ) );
+	if ( projet.animation ) {
+		// Dès qu’un écran a sa durée, le script fait foi.
+		if ( ! ecransDe( scene ).some( ( e ) => e.secondes ) ) {
+			blocs.push( champPropriete( 'Durée prévue, en secondes', scene.p.duree, ( v ) => projet.changer( scene.nom, 'duree', v && ( /^\d+$/.test( JSON.parse( v ) ) ? JSON.parse( v ) : v ) ) ) );
+		}
+		blocs.push( ...blocsDessins( scene ) );
+	}
 	const faits = await projet.documents( scene ).catch( () => [] );
 	if ( ouverte !== scene.nom ) {
 		return;
@@ -1234,7 +1420,7 @@ function choixExport() {
 
 function scenesExportees( choix ) {
 	const chapitre = projet.parChapitres ? $( 'de-chapitre' ).value : '';
-	return projet.placees.filter( ( s ) => ( ! chapitre || lireChapitre( s.p.chapitre ).cle === chapitre ) && signesDe( s ) && ( projet.article || choix.scenes === 'toutes' || s.p.etat === 'Écrit' ) );
+	return projet.placees.filter( ( s ) => ( ! chapitre || lireChapitre( s.p.chapitre ).cle === chapitre ) && signesDe( s ) && ( projet.article || choix.scenes === 'toutes' || TERMINES.includes( s.p.etat ) ) );
 }
 
 /* Les fiches de source, lues à l’ouverture de l’export. */
@@ -1703,7 +1889,14 @@ async function poserTrame() {
 	entrerDansFiche();
 }
 $( 'creer-fiche' ).addEventListener( 'click', poserTrame );
-$( 'trame' ).addEventListener( 'click', poserTrame );
+$( 'trame' ).addEventListener( 'click', async () => {
+	if ( enNote() ) {
+		await poserTrame();
+		return;
+	}
+	await agir( async () => montrerScene( await projet.completerScript( ouverte ) ), 'Tableau ajouté' );
+	ecrireIci();
+} );
 $( 'remplir-fiche' ).addEventListener( 'click', async () => {
 	await ouvrirScene( projet.nomFiche );
 	if ( ouverte === projet.nomFiche ) {
@@ -1745,6 +1938,15 @@ const deplacer = ( pas ) => async () => {
 	const rang = projet.placees.findIndex( ( s ) => s.nom === ouverte );
 	agir( () => projet.placer( ouverte, rang + pas ), `${ dire( 'Scène' ) } déplacée au rang ${ rang + pas + 1 }` );
 };
+
+/* Place une scène au rang voulu, dans le plan ou dans un chapitre. */
+async function deplacerAu( nom, position, chapitre ) {
+	const { titre } = projet.trouver( nom );
+	await agir( () => projet.parChapitres ? projet.ranger( nom, chapitre, position ) : projet.placer( nom, position ), `« ${ titre } » déplacée au rang ${ position + 1 }${ projet.parChapitres && chapitre ? `, dans « ${ intituler( lireChapitre( chapitre ) ) } »` : '' }` );
+}
+$( 'rang' ).addEventListener( 'change', ( e ) => deplacerAu( ouverte, Number( e.target.value ), projet.parChapitres ? lireChapitre( projet.trouver( ouverte ).p.chapitre ).valeur : '' ) );
+suivreGlisser( $( 'plan' ), deplacerAu );
+
 $( 'monter' ).addEventListener( 'click', deplacer( -1 ) );
 $( 'descendre' ).addEventListener( 'click', deplacer( 1 ) );
 $( 'placer' ).addEventListener( 'click', () => {
@@ -1804,13 +2006,16 @@ $( 'dialogue-chapitre' ).querySelector( 'form' ).addEventListener( 'submit', asy
 	}
 } );
 
-/* Personnages, lieux, recherches */
+/* Personnages, lieux, recherches, dessins */
 
 const demanderPersonnage = ( genre, titre, libelle = 'Nom' ) => async () => {
 	if ( await enregistrer() && ! modifiee ) {
 		genreFiche = genre;
 		$( 'df-titre' ).textContent = titre;
 		$( 'df-libelle' ).textContent = libelle;
+		sceneDuDessin = genre === 'Dessins' && ouverte && ! enNote() ? ouverte : '';
+		$( 'df-aide' ).hidden = ! sceneDuDessin;
+		$( 'df-aide' ).textContent = sceneDuDessin ? `Ce dessin sera rattaché à la scène « ${ projet.trouver( sceneDuDessin ).titre } ».` : '';
 		$( 'df-nom' ).value = '';
 		$( 'df-erreur' ).textContent = '';
 		$( 'dialogue-fiche' ).showModal();
@@ -1819,10 +2024,11 @@ const demanderPersonnage = ( genre, titre, libelle = 'Nom' ) => async () => {
 $( 'nouveau-personnage' ).addEventListener( 'click', demanderPersonnage( 'Personnages', 'Créer un personnage' ) );
 $( 'nouveau-lieu' ).addEventListener( 'click', demanderPersonnage( 'Lieux', 'Créer un lieu' ) );
 $( 'nouvelle-recherche' ).addEventListener( 'click', demanderPersonnage( 'Recherches', 'Créer une recherche', 'Question' ) );
+$( 'nouveau-dessin' ).addEventListener( 'click', demanderPersonnage( 'Dessins', 'Créer un dessin' ) );
 $( 'dialogue-fiche' ).querySelector( 'form' ).addEventListener( 'submit', async ( e ) => {
 	e.preventDefault();
 	try {
-		const nom = await enFile( () => projet.creerFiche( genreFiche, $( 'df-nom' ).value ) );
+		const nom = await enFile( () => projet.creerFiche( genreFiche, $( 'df-nom' ).value, sceneDuDessin ) );
 		$( 'dialogue-fiche' ).close();
 		montrerScene( nom );
 		entrerDansFiche();
@@ -1906,7 +2112,7 @@ $( 'dialogue-scene' ).querySelector( 'form' ).addEventListener( 'submit', async 
 		const nom = await enFile( () => projet.creer( $( 'ds-nom' ).value, $( 'ds-chapitre' ).value === NOUVEAU ? null : $( 'ds-chapitre' ).value ) );
 		$( 'dialogue-scene' ).close();
 		montrerScene( nom );
-		$( 'texte' ).focus();
+		ecrireIci();
 	} catch ( erreur ) {
 		$( 'ds-erreur' ).textContent = erreur instanceof RangeError
 			? 'Il manque un titre. Écrivez-en un, même provisoire.'
@@ -2063,6 +2269,63 @@ $( 'dialogue-publier' ).querySelector( 'form' ).addEventListener( 'submit', asyn
 	}
 } );
 
+/* Animation : ce qui accompagne la vidéo sur YouTube. */
+
+let sortieVideo = null;
+$( 'sortir-video' ).addEventListener( 'click', async () => {
+	if ( ! await toutEnregistrer() ) {
+		return;
+	}
+	const scenes = projet.placees;
+	const ecrans = scenes.map( ecransDe );
+	const notes = ( await projet.faits().catch( () => [] ) );
+	sortieVideo = { faits: listerFaits( notes.filter( ( f ) => f.etat === 'Sourcé' ) ), transcription: transcrire( scenes ) };
+	const total = scenes.reduce( ( t, s, i ) => t + dureeDe( s, ecrans[ i ] ), 0 );
+	const visee = dureeVisee( projet.fiche );
+	const nommer = ( liste ) => liste.map( ( x ) => x.titre ).join( ', ' );
+	const dessins = projet.fichesDe( 'Dessins' ).filter( ( d ) => d.p.etat !== 'Assemblé' );
+	const doutes = notes.filter( ( f ) => [ 'À vérifier', 'À trancher' ].includes( f.etat ) );
+	const vides = scenes.filter( ( s, i ) => ! ecrans[ i ].length );
+	const sansDuree = ecrans.flat().some( ( e ) => ! e.secondes );
+	const remarques = [
+		...scenes.map( ( s, i ) => [ s, remarquesEcrans( ecrans[ i ] ) ] ).filter( ( [ , r ] ) => r.length ).map( ( [ s, r ] ) => `« ${ s.titre } » : ${ r.join( ' ; ' ) }.` ),
+		sansDuree && 'La transcription sort sans minutage, car un écran au moins n’a pas de durée.',
+		visee && total > visee && `L’animation dépasse la durée visée de ${ direDuree( total - visee ) }.`,
+		vides.length && `Scènes sans script : ${ nommer( vides ) }.`,
+		projet.sansPlace.length && `Hors du plan, donc absentes : ${ nommer( projet.sansPlace ) }.`,
+		dessins.length && `Dessins pas encore assemblés : ${ nommer( dessins ) }.`,
+		doutes.length && `Faits laissés de côté, car pas encore sourcés : ${ nommer( doutes ) }.`,
+		sortieVideo.faits.length > SIGNES_DESCRIPTION && `La liste des faits a ${ pluriel( sortieVideo.faits.length, 'signe' ) }. YouTube en accepte ${ nombre( SIGNES_DESCRIPTION ) } dans une description.`,
+	].filter( Boolean );
+	$( 'dy-bilan' ).textContent = ecrans.flat().length ? `${ pluriel( ecrans.flat().length, 'écran' ) }, ${ direDuree( total ) }.` : 'Le script est vide. Écrivez d’abord un écran.';
+	$( 'dy-remarques' ).replaceChildren( ...remarques.map( ( r ) => element( 'li', r ) ) );
+	$( 'dy-faits' ).disabled = ! sortieVideo.faits;
+	$( 'dy-transcription' ).disabled = ! sortieVideo.transcription;
+	$( 'dy-enregistrer' ).disabled = ! sortieVideo.faits && ! sortieVideo.transcription;
+	$( 'dy-resultat' ).textContent = '';
+	$( 'dy-erreur' ).textContent = '';
+	$( 'dialogue-youtube' ).showModal();
+} );
+for ( const [ id, cle, fait ] of [ [ 'dy-faits', 'faits', 'Faits copiés. Collez-les dans la description de la vidéo.' ], [ 'dy-transcription', 'transcription', 'Transcription copiée.' ] ] ) {
+	$( id ).addEventListener( 'click', async () => {
+		const copie = await navigator.clipboard.writeText( sortieVideo[ cle ] ).then( () => true, () => false );
+		$( 'dy-resultat' ).textContent = copie ? fait : '';
+		$( 'dy-erreur' ).textContent = copie ? '' : 'Le navigateur a refusé la copie. Enregistrez le tout en Markdown.';
+	} );
+}
+$( 'dialogue-youtube' ).querySelector( 'form' ).addEventListener( 'submit', async ( e ) => {
+	e.preventDefault();
+	$( 'dy-resultat' ).textContent = '';
+	$( 'dy-erreur' ).textContent = '';
+	const { faits, transcription } = sortieVideo;
+	try {
+		const nom = await enFile( () => projet.sortir( [ `# ${ projet.titre }`, faits && `## Les faits\n\n${ faits }`, transcription && `## Transcription\n\n${ transcription }` ].filter( Boolean ).join( '\n\n' ) + '\n', ', YouTube', '.md' ) );
+		$( 'dy-resultat' ).textContent = `Fichier enregistré dans « Sorties » : ${ nom }`;
+	} catch ( erreur ) {
+		$( 'dy-erreur' ).textContent = `Le fichier n’a pas été enregistré. Vérifiez que le dossier existe encore, puis recommencez. (${ erreur.message })`;
+	}
+} );
+
 $( 'exporter' ).addEventListener( 'click', async () => {
 	if ( await toutEnregistrer() ) {
 		$( 'de-resultat' ).textContent = '';
@@ -2112,7 +2375,7 @@ const trancher = ( garderLaMienne ) => async () => {
 		await enFile( () => projet.trancher( nom, $( 'texte' ).value, garderLaMienne ) );
 		$( 'dialogue-conflit' ).close();
 		montrerScene( nom );
-		$( 'texte' ).focus();
+		ecrireIci();
 	} catch ( erreur ) {
 		$( 'dc-erreur' ).textContent = `Le choix n’a pas été enregistré. Votre travail est toujours dans la fenêtre. Recommencez. (${ erreur.message })`;
 	}

@@ -2,9 +2,9 @@
 
 *De Croisset à Médan, un atelier pour écrire*
 
-Logiciel d’écriture polyvalent : nouvelles, articles, romans, essais. Documentation et tableau blanc inclus. Compatible Markdown, options de synchronisation avec Obsidian, Quillpad et QuillNotePad.
+Logiciel d’écriture polyvalent : nouvelles, articles, romans, essais, animations. Documentation et tableau blanc inclus. Compatible Markdown, options de synchronisation avec Obsidian, Quillpad et QuillNotePad.
 
-Une fenêtre d’écriture dans votre navigateur. Elle lit les nouvelles, les articles, les romans et les essais de l’atelier, enregistre les textes en Markdown et le tableau blanc en .canvas. Elle exporte un tapuscrit DOCX, et prépare les articles pour WordPress.
+Une fenêtre d’écriture dans votre navigateur. Elle lit les nouvelles, les articles, les romans, les essais et les animations de l’atelier, enregistre les textes en Markdown et le tableau blanc en .canvas. Elle exporte un tapuscrit DOCX, prépare les articles pour WordPress et les animations pour YouTube.
 
 ## Ce que l’on va faire
 
@@ -44,7 +44,7 @@ Le mode d’emploi s’affiche à l’ouverture. Pendant l’écriture, il reste
 
 ## Où vont les textes
 
-Dans le dossier choisi : « Outil d'écriture », puis un dossier par texte. Ce dossier reprend le modèle « Nouvelle à copier », « Roman à copier », « Essai à copier », « Article à copier » ou « Article de fond à copier », s’il se trouve dans « Modèles ». Le sous-dossier « Outil d'écriture » apparaît au premier texte créé.
+Dans le dossier choisi : « Outil d'écriture », puis un dossier par texte. Ce dossier reprend le modèle « Nouvelle à copier », « Roman à copier », « Essai à copier », « Article à copier », « Article de fond à copier » ou « Animation à copier », s’il se trouve dans « Modèles ». Le sous-dossier « Outil d'écriture » apparaît au premier texte créé.
 
 Les textes déjà présents dans l’atelier restent à leur place et figurent dans la liste. Un texte ouvert s’enregistre là où il est : essayer d’abord avec une copie de son dossier.
 
@@ -68,13 +68,29 @@ Si le dossier choisi n’a pas les modèles de l’atelier, l’outil utilise sa
 
 ## Ce que fait chaque geste
 
-« Monter », « Descendre », « Placer dans le plan » et « Retirer du plan » changent la propriété « ordre » des scènes. Le nom des fichiers ne bouge pas.
+« Rang », « Monter », « Descendre », « Placer dans le plan » et « Retirer du plan » changent la propriété « ordre » des scènes. Glisser une scène dans le plan, avec la souris, fait la même chose. Le nom des fichiers ne bouge pas.
+
+Un déplacement renumérote toutes les scènes situées entre le départ et l’arrivée. L’outil les vérifie avant d’écrire : si l’une d’elles a changé ailleurs, il relit le plan et n’en modifie aucune.
+
+« État » change la propriété « etat » : « À écrire », « En cours », « Écrit » ou « Relu ». Dans Obsidian, un tableau « Suivi » créé avant la version 0.19.0 n’a pas de colonne « Relu » : l’ajouter sous « Écrit », dans « groupOrder ».
 
 « Mettre en chute » copie le passage sélectionné dans « Chutes », puis le retire de la scène. Ctrl + Z le remet.
 
 « Versions » reçoit une copie de chaque scène avant la première modification de la séance. Ces copies sont en .txt, pour que les tableaux d’Obsidian les ignorent.
 
 Si une scène a changé dans Obsidian pendant l’écriture, la page demande quel texte garder. L’autre va dans « Versions ».
+
+## L’objectif et les signes du jour
+
+« Objectif », en haut de la fiche du texte, écrit la propriété « objectif » : `objectif: 12000`. Elle se modifie aussi dans Obsidian. La barre compte les scènes du plan, espaces comprises. Pour un roman ou un essai, l’objectif porte sur le texte entier.
+
+« Aujourd’hui » compare le texte à ce qu’il était à sa première ouverture de la journée. Ce compte baisse quand on coupe. Il reste dans le navigateur de cet ordinateur : ce qui a été écrit sur un téléphone avant cette ouverture n’y figure pas.
+
+## Les personnages et les lieux
+
+Une nouvelle, un roman et une animation ont des fiches dans « Personnages » et « Lieux ». La scène garde un lien vers elles, dans « personnages » et « lieu ». Les dossiers se créent avec la première fiche.
+
+Dans une nouvelle créée avant la version 0.19.0, « Continuité » garde ses rubriques « Personnages » et « Lieux ». Choisir alors un seul endroit pour chaque information.
 
 ## Garder des passages
 
@@ -93,8 +109,6 @@ Si le document change, un passage qui n’y figure plus reste gardé, et la page
 Un texte est un roman quand sa fiche porte « forme: roman ». Le plan range alors les scènes par chapitre, d’après deux propriétés de leur en-tête : « chapitre », puis « ordre », qui repart de 1 à chaque chapitre.
 
 Le chapitre s’écrit « 3 », « 3. La haie » ou « Prologue ». Un prologue passe avant les numéros, un épilogue après. « Modifier le chapitre » change le titre, le numéro ou la place : l’outil réécrit la propriété « chapitre » de toutes les scènes concernées.
-
-Les fiches sont dans « Personnages » et « Lieux ». La scène garde un lien vers elles, dans « personnages » et « lieu ».
 
 Sur le tableau blanc, chaque chapitre a son étage. Une scène qui change de chapitre y emporte ses cartes, sauf si vous les avez déplacées. Un chapitre qui change de place garde son étage : les flèches donnent l’ordre de lecture.
 
@@ -125,6 +139,18 @@ Une recherche est une question. Sa fiche dit ce que l’on croit avant de cherch
 Les sources vont dans « Sources ». La recherche garde un lien vers elles, dans la propriété « sources ». Quand une recherche est ouverte, une source créée ou trouvée hors du coffre peut s’y rattacher. « Rattacher » et « Détacher » changent ce lien plus tard.
 
 « Citer » écrit une note en ligne, comme dans un essai. « Sortir pour le blog... » numérote les notes, les place à la fin avec un lien de retour, puis ajoute la liste des sources. Avant la copie, la fenêtre signale les recherches encore ouvertes, les sources citées à lire et celles qui n’ont pas d’auteur.
+
+## Écrire une animation
+
+Un texte est une animation quand sa fiche porte « forme: animation ». Il s’écrit par scènes. Le script d’une scène est un tableau Markdown, avec une colonne « Durée » : `6`, `6 s`, `6,5 s`, `1:10` ou `1 min 10 s`. Une fourchette comme « 6 à 8 s » ne se lit pas.
+
+La durée visée s’écrit dans la fiche du texte. Quand tous les écrans d’une scène ont une durée, l’outil en écrit la somme dans la propriété « duree » de la scène, en secondes : le tableau « Suivi » d’Obsidian l’additionne. Avant cela, « duree » sert d’estimation et l’outil ne la change pas.
+
+Chaque dessin est une fiche de « Dessins ». Sa propriété « scene » le relie à sa scène, « etat » vaut « Existe », « À dessiner », « Dessiné » ou « Assemblé », « fichier » donne le nom du fichier.
+
+« Sortir pour YouTube... » copie ou enregistre deux textes : les notes « Sourcé » de « Dossier », avec leur source, et la transcription. Si un écran n’a pas de durée, la transcription sort sans minutage. Ce format n’a pas de tapuscrit.
+
+Dans Obsidian, un tableau « Textes » créé avant la version 0.20.0 cache une animation à l’étape « Dessins » ou « Assemblage » : ajouter ces deux étapes sous « Relecture », dans « groupOrder ».
 
 ## La documentation
 
@@ -168,7 +194,7 @@ Les dessins de « fenetre/dessins » sont de JmS et portent sa signature. Ils so
 
 « noyau » lit et écrit les textes, « fenetre » les affiche, « lanceur » (en Go) sert la page et touche aux fichiers. Aucune dépendance.
 
-`node construire.mjs` prépare dans « sorties » l’installateur Windows et les archives Mac et Linux. Il faut Node.js, Go, NSIS et la commande zip. L’installateur est décrit dans « installateur/ebauchoir.nsi ». `node --test essais/noyau.test.mjs` vérifie le noyau, `go test` (dans « lanceur ») la lecture des sites. Les essais de la page (« fenetre.mjs », « mur.mjs », « atelier.mjs », « article.mjs », « fiche.mjs » et « documentation.mjs », « suivi.mjs », « roman.mjs », « essai.mjs », « fond.mjs » et « luminosite.mjs », « ecran.mjs ») demandent aussi Playwright.
+`node construire.mjs` prépare dans « sorties » l’installateur Windows et les archives Mac et Linux. Il faut Node.js, Go, NSIS et la commande zip. L’installateur est décrit dans « installateur/ebauchoir.nsi ». `node --test essais/noyau.test.mjs` vérifie le noyau, `go test` (dans « lanceur ») la lecture des sites. Les essais de la page (« fenetre.mjs », « mur.mjs », « atelier.mjs », « article.mjs », « fiche.mjs » et « documentation.mjs », « suivi.mjs », « roman.mjs », « essai.mjs », « fond.mjs » et « luminosite.mjs », « ecran.mjs », « plan.mjs », « animation.mjs ») demandent aussi Playwright.
 
 Pour publier une version, changer son numéro dans « package.json » et la décrire dans « JOURNAL.md », puis fusionner dans « main ». « .github/workflows/publier.yml » lance les essais du noyau et du lanceur, construit les fichiers et crée la publication, étiquette comprise.
 
