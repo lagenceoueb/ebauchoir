@@ -20,7 +20,7 @@ await page.click( '#nouveau-texte' );
 await page.fill( '#dt-nom', 'Neuf' );
 await page.keyboard.press( 'Enter' );
 await page.waitForSelector( '#formulaire textarea' );
-const F = `${ O }/Neuf/Fiche du texte.md`;
+const F = `${ O }/neuf/Fiche du texte.md`;
 const vierge = await texteDe( F );
 assert.equal( await page.evaluate( () => document.activeElement.labels[ 0 ].textContent.slice( 0, 12 ) ), 'Qu’est-ce qu' );
 assert.match( await page.textContent( '#notes-liste' ), /Fiche du texte13 à remplir.*Continuité/ );
@@ -43,7 +43,7 @@ await page.getByLabel( 'Quand, ligne 1' ).fill( '1790' );
 await page.locator( '#formulaire button', { hasText: 'Ajouter une ligne' } ).first().click();
 await page.keyboard.type( '1914' );
 await sauve();
-assert.match( await texteDe( `${ O }/Neuf/Continuité.md` ), /\| 1790 \|  \|  \|  \|\n\| 1914 \|  \|  \|  \|\n\n## Ce qui revient/ );
+assert.match( await texteDe( `${ O }/neuf/Continuité.md` ), /\| 1790 \|  \|  \|  \|\n\| 1914 \|  \|  \|  \|\n\n## Ce qui revient/ );
 await photo( 'continuite' );
 
 // Conflit avec Obsidian sur la fiche.
@@ -55,7 +55,7 @@ await page.waitForSelector( '#dialogue-conflit[open]' );
 await page.click( '#dc-dossier' );
 await page.waitForSelector( '#dialogue-conflit', { state: 'hidden' } );
 assert.equal( await page.getByLabel( 'Voix', { exact: true } ).inputValue(), 'la mienne' );
-assert.ok( ( await lister( `${ O }/Neuf/Versions` ) ).some( ( n ) => n.startsWith( 'Fiche du texte' ) && n.includes( 'fenêtre' ) ) );
+assert.ok( ( await lister( `${ O }/neuf/Versions` ) ).some( ( n ) => n.startsWith( 'Fiche du texte' ) && n.includes( 'fenêtre' ) ) );
 
 // Un texte créé avant, sans scène, s’ouvre aussi sur sa fiche.
 await accueil();
@@ -74,7 +74,7 @@ await annonce( 'Fil 1' );
 await page.getByLabel( 'À trancher' ).fill( 'Quelle année ?' );
 await page.keyboard.press( 'Control+s' );
 await annonce( 'À trancher' );
-const scene = await texteDe( `${ O }/Neuf/Scènes/Le quai.md` );
+const scene = await texteDe( `${ O }/neuf/Scènes/Le quai.md` );
 assert.match( scene, /^fil_1: "Le \\"père\\" : absent"$/m );
 assert.match( scene, /^a_trancher: "Quelle année \?"$/m );
 await page.click( '#texte' );
@@ -130,7 +130,7 @@ await page.waitForSelector( '#formulaire table' );
 await page.getByLabel( 'La thèse', { exact: true } ).fill( 'Le web pèse trop.' );
 await sauve();
 await photo( 'fiche-article' );
-assert.match( await texteDe( '../Autre coffre/Notes/Outil d\'écriture/Un article/Fiche du texte.md' ), /version\. %%|Le web pèse trop\.\n\n## Le plan/ );
+assert.match( await texteDe( '../Autre coffre/Notes/Outil d\'écriture/un-article/Fiche du texte.md' ), /version\. %%|Le web pèse trop\.\n\n## Le plan/ );
 
 await page.setViewportSize( { width: 400, height: 800 } );
 assert.equal( await page.evaluate( () => document.documentElement.scrollWidth <= innerWidth ), true );

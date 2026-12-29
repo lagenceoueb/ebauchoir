@@ -4,7 +4,7 @@ import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { choisirTexte, copie, erreurs, fermer, lire, lister, page, photo, sauve } from './page.mjs';
 
-const T = `${ process.env.ATELIER }/Outil d'écriture/La haie`;
+const T = `${ process.env.ATELIER }/Outil d'écriture/la-haie`;
 const Q = 'La haie coupe-t-elle le vent';
 const texteDe = async ( c ) => ( await lire( c ) ).toString();
 const attendre = async ( test, quoi ) => {

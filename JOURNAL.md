@@ -1,5 +1,14 @@
 # Journal des versions
 
+## 0.22.0, 29 décembre 2026
+
+- Un texte commencé sur un ordinateur se poursuit sur un autre, avec ou sans Obsidian. « Relier à un dépôt Git... », à l’accueil, demande l’adresse d’un dépôt chez l’hébergeur de votre choix. « Synchroniser » reçoit ensuite les changements des autres ordinateurs et envoie ceux d’ici. Git doit être installé.
+- Si le même passage a changé sur deux ordinateurs, la version de celui où vous êtes reste en place. L’autre va dans « Versions », et l’outil le dit.
+- Sans Obsidian, Ébauchoir crée le dossier « ebauchoir » dans votre dossier personnel et y range vos textes. Avec un coffre, il demande où les ranger.
+- Les nouveaux dossiers ont des noms simples, sans espace, accent ni majuscule : « L’été à Sète » devient « l-ete-a-sete ». Le vrai titre reste affiché. Les dossiers existants gardent leur nom.
+- Un texte déplacé, ou venu d’un autre ordinateur, retrouve ses liens et les cartes de son tableau blanc.
+- Cette version contient aussi la 0.21.0 : le rôle des boutons au survol.
+
 ## 0.21.0, 29 décembre 2026
 
 - Une phrase dit à quoi sert un bouton quand la souris s’y arrête, ou quand on y arrive avec la touche Tab. Un lecteur d’écran la lit aussi.

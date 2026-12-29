@@ -4,7 +4,7 @@ import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { choisirTexte, copie, erreurs, fermer, lire, lister, page, photo, sauve } from './page.mjs';
 
-const T = `${ process.env.ATELIER }/Outil d'écriture/Les marées`;
+const T = `${ process.env.ATELIER }/Outil d'écriture/les-marees`;
 const propre = async ( nom, cle ) => ( await lire( `${ T }/${ nom }.md` ) ).toString().match( new RegExp( `^${ cle }:[ ]?(.*(?:\\n  - .*)*)$`, 'm' ) )?.[ 1 ].trim();
 const mur = async () => {
 	const nom = readdirSync( join( copie, T ) ).find( ( n ) => n.endsWith( '.canvas' ) );

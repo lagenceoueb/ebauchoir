@@ -204,7 +204,7 @@ await photo( 'passages-article' );
 await page.locator( '.passages button', { hasText: 'Citer' } ).click();
 await annonce( 'Passage ajouté' );
 assert.match( await page.inputValue( '#texte' ), /«\u00A0Une haie se taille en février\.\u00A0»\^\[\[\[Traité des haies\]\]\]/ );
-const TF = ( await trouver( 'La haie/Article.md' ) ).replace( '/Article.md', '' );
+const TF = ( await trouver( 'la-haie/Article.md' ) ).replace( '/Article.md', '' );
 assert.ok( existsSync( join( copie, TF, 'Sources/Passages, Traité des haies.md' ) ) );
 await page.click( '#voir-reperes' );
 assert.equal( await page.locator( '#reperes-scene summary', { hasText: 'Passages' } ).count(), 0 );

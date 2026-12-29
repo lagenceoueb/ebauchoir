@@ -90,14 +90,14 @@ class DossierRelais {
 	}
 }
 
-const recu = ( d ) => d && new DossierRelais( d.id, '', d.nom, { coffre: d.coffre, atelier: d.atelier, complet: d.complet } );
+const recu = ( d ) => d && new DossierRelais( d.id, '', d.nom, { coffre: d.coffre, atelier: d.atelier, maison: d.maison, complet: d.complet } );
 
 /**
- * Rend l’atelier, le dernier dossier choisi et le nom du sous-dossier de l’outil. Donne aussi la version.
+ * Rend l’atelier, le dernier dossier choisi, le dossier d’Ébauchoir et le nom du sous-dossier de l’outil. Donne aussi la version.
  */
 export async function etatRelais() {
-	const { version, atelier, dernier, sousDossier } = await ( await demander( 'GET', 'etat' ) ).json();
-	return { version, atelier: recu( atelier ), dernier: recu( dernier ), sousDossier };
+	const { version, atelier, dernier, maison, sousDossier } = await ( await demander( 'GET', 'etat' ) ).json();
+	return { version, atelier: recu( atelier ), dernier: recu( dernier ), maison: recu( maison ), sousDossier };
 }
 
 /**
@@ -146,6 +146,24 @@ export async function listerNotes( dossier, chemin ) {
  */
 export async function lireNote( dossier, lien ) {
 	return ( await demander( 'GET', 'documentation/note', { id: dossier.id, chemin: lien } ) ).json();
+}
+
+/**
+ * Dit si Git est installé et si un dossier est relié à un dépôt.
+ */
+export async function etatDepot( dossier, chemin ) {
+	return ( await demander( 'GET', 'git', { id: dossier.id, chemin } ) ).json();
+}
+
+/**
+ * Prend les textes du dépôt et envoie ceux d’ici. Rend ce qui a été reçu, envoyé et gardé en double.
+ */
+export async function synchroniserDepot( dossier, chemin ) {
+	return ( await demander( 'POST', 'git/synchroniser', { id: dossier.id, chemin } ) ).json();
+}
+
+export async function relierDepot( dossier, chemin, adresse ) {
+	return ( await demander( 'POST', 'git/relier', { id: dossier.id, chemin, corps: JSON.stringify( { adresse } ) } ) ).json();
 }
 
 /**

@@ -1,0 +1,44 @@
+# Vérifie la branche sous Windows, macOS et Linux : le lanceur, Git, puis un texte qui passe d’un ordinateur à l’autre.
+name: Essais
+
+on:
+  push:
+    branches-ignore: [main]
+    paths: ['lanceur/**', 'noyau/**', 'fenetre/**', 'essais/**', '.github/workflows/essais.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: essais-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  essais:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    env:
+      NAVIGATEUR: chromium
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+
+      - name: Vérifier le noyau et le lanceur
+        run: |
+          node --test essais/noyau.test.mjs
+          node assembler.mjs
+          cd lanceur
+          go test ./...
+
+      - name: Passer un texte d’un ordinateur à l’autre
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install chromium
+          node essais/deuxpostes.mjs

@@ -597,7 +597,7 @@ export class Documentation {
 	 * La note des passages d’un document, ouverte pour elle-même.
 	 */
 	async notePassages( gardee ) {
-		const lue = gardee.document ? await lireNote( this.hote.racine(), gardee.document ) : {};
+		const lue = gardee.document ? await lireNote( this.hote.racine(), this.hote.projet().actuel( gardee.document ) ) : {};
 		const titre = nomNote( gardee.document || gardee.nom );
 		const gestes = poser( 'p', '', 'actions' );
 		let visibles = gardee.passages.map( () => true );

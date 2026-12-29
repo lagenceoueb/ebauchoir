@@ -28,6 +28,7 @@ type service struct {
 	racines map[string]string
 	atelier string
 	dernier string
+	maison  string
 }
 
 type description struct {
@@ -35,6 +36,7 @@ type description struct {
 	Nom     string  `json:"nom"`
 	Coffre  *string `json:"coffre"`
 	Atelier bool    `json:"atelier"`
+	Maison  bool    `json:"maison"`
 	Complet string  `json:"complet"`
 }
 
@@ -57,7 +59,7 @@ func (s *service) decrire(id string) *description {
 	if !connu || !estDossier(chemin) {
 		return nil
 	}
-	return &description{ID: id, Nom: filepath.Base(chemin), Coffre: cheminCoffre(chemin), Atelier: id == s.atelier, Complet: chemin}
+	return &description{ID: id, Nom: filepath.Base(chemin), Coffre: cheminCoffre(chemin), Atelier: id == s.atelier, Maison: chemin == dossierMaison(), Complet: chemin}
 }
 
 func (s *service) ServeHTTP(w http.ResponseWriter, q *http.Request) {
@@ -96,6 +98,12 @@ func (s *service) ServeHTTP(w http.ResponseWriter, q *http.Request) {
 		return
 	}
 
+	// Un échange avec le dépôt non plus.
+	if q.URL.Path == "/api/git" || strings.HasPrefix(q.URL.Path, "/api/git/") {
+		s.git(w, q)
+		return
+	}
+
 	// Un téléchargement non plus.
 	if q.URL.Path == "/api/mise-a-jour" {
 		s.maj.servir(w, q)
@@ -107,7 +115,7 @@ func (s *service) ServeHTTP(w http.ResponseWriter, q *http.Request) {
 	chemin := q.URL.Query().Get("chemin")
 	switch geste {
 	case "GET /api/etat":
-		repondre(w, map[string]any{"version": version, "atelier": s.decrire(s.atelier), "dernier": s.decrire(s.dernier), "sousDossier": s.reglages.SousDossier})
+		repondre(w, map[string]any{"version": version, "atelier": s.decrire(s.atelier), "dernier": s.decrire(s.dernier), "maison": s.decrire(s.maison), "sousDossier": s.reglages.SousDossier})
 	case "POST /api/arreter":
 		repondre(w, struct{}{})
 		s.arreter()
@@ -205,7 +213,7 @@ func (s *service) fichiers(w http.ResponseWriter, q *http.Request, geste, chemin
 
 func (s *service) parcourir(w http.ResponseWriter, chemin string) {
 	if chemin == "" {
-		for _, id := range []string{s.dernier, s.atelier} {
+		for _, id := range []string{s.dernier, s.atelier, s.maison} {
 			if racine, ok := s.racines[id]; ok && estDossier(racine) {
 				chemin = racine
 				break
@@ -243,6 +251,9 @@ func (s *service) parcourir(w http.ResponseWriter, chemin string) {
 		}
 	}
 	raccourcis := []dossier{}
+	if racine, ok := s.racines[s.maison]; ok {
+		raccourcis = append(raccourcis, dossier{Nom: filepath.Base(racine), Chemin: racine})
+	}
 	if racine, ok := s.racines[s.atelier]; ok {
 		raccourcis = append(raccourcis, dossier{Nom: filepath.Base(racine), Chemin: racine})
 	}
@@ -303,13 +314,18 @@ func estDossier(chemin string) bool {
 	return err == nil && i.IsDir()
 }
 
-// Un texte est un dossier qui contient « Scènes » (récit) ou « Article.md ».
+// Un texte est un dossier qui contient « Scènes » (récit), « Sections » (essai) ou « Article.md ».
 func estTexte(chemin string) bool {
-	if estDossier(filepath.Join(chemin, "Scènes")) {
+	if estDossier(filepath.Join(chemin, "Scènes")) || estDossier(filepath.Join(chemin, "Sections")) {
 		return true
 	}
-	i, err := os.Stat(filepath.Join(chemin, "Article.md"))
-	return err == nil && !i.IsDir()
+	// Git ne garde pas les dossiers vides : un texte sans scène n’a que sa fiche.
+	for _, nom := range []string{"Article.md", "Fiche du texte.md"} {
+		if i, err := os.Stat(filepath.Join(chemin, nom)); err == nil && !i.IsDir() {
+			return true
+		}
+	}
+	return false
 }
 
 // Rend le chemin depuis la racine du coffre Obsidian, ou nil hors d’un coffre.

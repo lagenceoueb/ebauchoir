@@ -27,7 +27,7 @@ assert.equal( await page.textContent( '#dx-texte option:checked' ), 'Second (ouv
 await photo( 'changer-texte' );
 // Un texte arrivé dans le coffre entre dans la liste au retour sur la page, sans changer le choix en cours.
 mkdirSync( join( copie, T, 'Venu du coffre' ) );
-cpSync( join( copie, T, 'Second' ), join( copie, T, 'Venu du coffre' ), { recursive: true } );
+cpSync( join( copie, T, 'second' ), join( copie, T, 'Venu du coffre' ), { recursive: true } );
 await page.evaluate( () => window.dispatchEvent( new Event( 'focus' ) ) );
 await page.waitForFunction( () => document.querySelector( '#dx-texte' ).textContent.includes( 'Venu du coffre' ) );
 assert.equal( await page.textContent( '#dx-texte option:checked' ), 'Second (ouvert)' );
@@ -39,7 +39,7 @@ assert.equal( await page.textContent( '#dx-texte option:checked' ), 'Premier' );
 await page.focus( '#dx-ouvrir' );
 await page.keyboard.press( 'Enter' );
 await titre( 'Premier' );
-assert.match( ( await lire( `${ T }/Second/Fiche du texte.md` ) ).toString(), /Une thèse tapée juste avant/ );
+assert.match( ( await lire( `${ T }/second/Fiche du texte.md` ) ).toString(), /Une thèse tapée juste avant/ );
 
 // Depuis le tableau blanc, en entier puis à côté.
 await page.click( '#voir-mur' );
@@ -107,7 +107,7 @@ await photo( 'recherche-maj' );
 await page.click( '#dj-installer' );
 await page.waitForFunction( () => document.querySelector( '.version' ).textContent.includes( '99.0.0' ), null, { timeout: 15000 } );
 assert.ok( demandee && await page.isVisible( '#accueil' ) );
-assert.match( ( await lire( `${ T }/Second/Fiche du texte.md` ) ).toString(), /Tapé avant la mise à jour/ );
+assert.match( ( await lire( `${ T }/second/Fiche du texte.md` ) ).toString(), /Tapé avant la mise à jour/ );
 demandee = installee = false;
 sortie = true;
 
@@ -124,7 +124,7 @@ await autre.locator( '#formulaire textarea' ).first().fill( 'Dans l’autre ongl
 await page.click( '#maj-installer' );
 await page.waitForFunction( () => document.querySelector( '.version' ).textContent.includes( '99.0.0' ) && document.querySelector( '#maj' ).hidden, null, { timeout: 15000 } );
 assert.ok( demandee );
-assert.match( ( await lire( `${ T }/Premier/Fiche du texte.md` ) ).toString(), /Dans l’autre onglet/ );
+assert.match( ( await lire( `${ T }/premier/Fiche du texte.md` ) ).toString(), /Dans l’autre onglet/ );
 assert.deepEqual( erreurs.filter( ( e ) => ! /NetworkError|Failed to load/.test( e ) ), [] );
 await fermer();
 console.log( 'Le changement de texte et la mise à jour passent.' );

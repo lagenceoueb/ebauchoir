@@ -17,7 +17,7 @@ import { compterJour, lireObjectif } from '../noyau/objectif.js';
 import { SIGNES_DESCRIPTION, direDuree, dureeDe, dureeVisee, ecransDe, estScript, lireEcrans, listerFaits, remarquesEcrans, transcrire } from '../noyau/animation.js';
 import { enUneLigne } from '../noyau/passages.js';
 import { Conflit, Projet, creerTexte, modele, trouverTextes } from '../noyau/projet.js';
-import { arreter, choisirDossier, choisirEmplacement, dossiersDuCoffre, emplacements, etatRelais, installerVersion, lireNote, parcourir, versionPubliee } from '../noyau/relais.js';
+import { arreter, choisirDossier, choisirEmplacement, dossiersDuCoffre, emplacements, etatDepot, etatRelais, installerVersion, lireNote, listerNotes, parcourir, relierDepot, synchroniserDepot, versionPubliee } from '../noyau/relais.js';
 
 const ETATS = [ 'À écrire', 'En cours', 'Écrit', 'Relu' ];
 const PASTILLES = { 'À écrire': 'vide', 'En cours': 'moitie', Écrit: 'pleine', Relu: 'relue' };
@@ -44,7 +44,7 @@ const $ = ( id ) => document.getElementById( id );
 const nombre = ( n ) => n.toLocaleString( 'fr-FR' );
 const pluriel = ( n, mot ) => `${ nombre( n ) } ${ mot }${ n > 1 ? 's' : '' }`;
 
-let outil = 'Outil d\'écriture';
+let outil = 'ebauchoir';
 let racine = null;
 let atelier = false;
 let parDefaut = null;
@@ -224,7 +224,8 @@ async function recevoir( dossier ) {
 	$( 'lieu-ouvert' ).textContent = `Dossier ouvert : ${ dossier.complet }`;
 	$( 'lieu-ouvert' ).hidden = false;
 	$( 'revenir' ).hidden = ! parDefaut || parDefaut.id === dossier.id;
-	if ( textes.length === 1 && ! atelier ) {
+	montrerDepot();
+	if ( textes.length === 1 && ! atelier && ! dossier.maison ) {
 		await ouvrirTexte( textes[ 0 ] );
 		return;
 	}
@@ -235,13 +236,13 @@ async function recevoir( dossier ) {
 
 /* Les textes, rangés par dossier, dans la liste de l’accueil et dans celle de « Changer de texte ». */
 function listerTextes( textes ) {
-	const groupes = [ [ outil, textes.filter( ( t ) => t.outil ) ], [ racine.name, textes.filter( ( t ) => ! t.outil ) ] ].filter( ( g ) => g[ 1 ].length );
+	const groupes = [ ...new Set( textes.map( ( t ) => t.outil ) ) ].map( ( nom ) => [ nom || racine.name, textes.filter( ( t ) => t.outil === nom ) ] );
 	for ( const liste of [ $( 'choix-texte' ), $( 'dx-texte' ) ] ) {
 		const choisi = liste.value || cheminOuvert;
 		liste.replaceChildren( ...groupes.map( ( [ nom, ranges ] ) => {
 			const groupe = element( 'optgroup' );
 			groupe.label = nom;
-			groupe.append( ...ranges.map( ( t ) => new Option( projet && t.chemin === cheminOuvert ? `${ t.dossier.name } (ouvert)` : t.dossier.name, t.chemin ) ) );
+			groupe.append( ...ranges.map( ( t ) => new Option( projet && t.chemin === cheminOuvert ? `${ t.titre } (ouvert)` : t.titre, t.chemin ) ) );
 			return groupe;
 		} ) );
 		if ( textes.some( ( t ) => t.chemin === choisi ) ) {
@@ -267,7 +268,7 @@ window.addEventListener( 'focus', async () => {
 	}
 	const dossier = racine;
 	const textes = await trouverTextes( dossier, outil ).catch( () => null );
-	const chemins = ( liste ) => JSON.stringify( liste.map( ( t ) => t.chemin ) );
+	const chemins = ( liste ) => JSON.stringify( liste.map( ( t ) => [ t.chemin, t.titre ] ) );
 	if ( textes && dossier === racine && visible() && chemins( textes ) !== chemins( trouves ) ) {
 		listerTextes( textes );
 	}
@@ -284,14 +285,18 @@ async function essayer( action ) {
 async function ouvrirTexte( { dossier, chemin }, neuf = false ) {
 	const texte = new Projet( dossier, chemin );
 	const base = racine;
-	texte.lireAilleurs = ( lien ) => lireNote( base, lien );
+	texte.lireAilleurs = ( lien ) => lireNote( base, texte.actuel( lien ) );
 	texte.lieuCoffre = [ base.coffre ?? '', chemin ].filter( Boolean ).join( '/' );
-	projet = await texte.charger();
+	await texte.charger();
+	const remise = await remettreLiens( texte, base );
+	projet = texte;
 	cheminOuvert = chemin;
 	documentation.vider();
 	viderFiche();
 	mur = new MurAffiche( projet, HOTE );
 	montrerMur( '' );
+	$( 'alerte' ).textContent = remise;
+	montrerDepot();
 	ouverte = null;
 	modifiee = false;
 	$( 'accueil' ).hidden = true;
@@ -337,6 +342,153 @@ async function ouvrirTexte( { dossier, chemin }, neuf = false ) {
 		await mur.montrer();
 	}
 }
+
+/* Un texte venu d’un autre dossier, ou d’un autre ordinateur, nomme encore son ancien endroit. */
+async function remettreLiens( texte, base ) {
+	try {
+		const listes = new Map();
+		const dossiersDe = ( chemin ) => {
+			if ( ! listes.has( chemin ) ) {
+				listes.set( chemin, listerNotes( base, chemin ).then( ( l ) => l.dossiers ) );
+			}
+			return listes.get( chemin );
+		};
+		// Depuis la racine, un dossier après l’autre : aucune demande ne porte sur un dossier absent.
+		const lus = await texte.retrouverLieux( async ( dossier ) => {
+			let ici = '';
+			for ( const partie of dossier.split( '/' ) ) {
+				const nom = ( await dossiersDe( ici ) ).find( ( n ) => n.normalize() === partie.normalize() );
+				if ( ! nom ) {
+					return false;
+				}
+				ici = ici ? `${ ici }/${ nom }` : nom;
+			}
+			return true;
+		} );
+		// Hors d’un coffre, seul Ébauchoir lit ces chemins, et il les retrouve : les réécrire à chaque changement d’ordinateur ne servirait à rien.
+		if ( base.coffre !== null && base.coffre !== undefined ) {
+			await texte.remettreLiens( lus );
+		}
+	} catch ( erreur ) {
+		return `Des liens de ce texte nomment encore son ancien dossier. Le texte est intact : rouvrez-le pour recommencer. (${ erreur.message })`;
+	}
+	return '';
+}
+
+/* Dépôt Git : facultatif, choisi par l’auteur. */
+
+/* Le dossier où l’outil range les nouveaux textes, depuis le dossier ouvert. */
+const rangement = () => ! racine.maison && ( atelier || racine.id === parDefaut?.id ) ? outil : '';
+
+const direSynchro = ( t ) => document.querySelectorAll( '.synchro-etat' ).forEach( ( e ) => {
+	e.textContent = t;
+} );
+
+/* Montre « Synchroniser » dans un dépôt, « Relier » ailleurs si Git est installé. */
+async function montrerDepot() {
+	const dossier = racine;
+	const chemin = projet ? cheminOuvert : rangement();
+	const etat = await etatDepot( dossier, chemin ).catch( () => ( {} ) );
+	if ( dossier !== racine || chemin !== ( projet ? cheminOuvert : rangement() ) ) {
+		return;
+	}
+	for ( const b of document.querySelectorAll( '.synchroniser' ) ) {
+		b.hidden = ! ( etat.installe && etat.depot );
+	}
+	$( 'relier-depot' ).hidden = ! etat.installe || etat.depot;
+}
+
+/* Fait un échange avec le dépôt, puis montre ce qui est arrivé. */
+async function echanger( action ) {
+	const boutons = document.querySelectorAll( '.synchroniser' );
+	boutons.forEach( ( b ) => {
+		b.disabled = true;
+	} );
+	direSynchro( 'Synchronisation...' );
+	try {
+		// Les enregistrements attendent la fin : Git et l’outil n’écrivent pas en même temps.
+		const { recus, envoyes, gardees } = await enFile( action );
+		const heure = new Date().toLocaleTimeString( 'fr-FR', { hour: '2-digit', minute: '2-digit' } ).replace( ':', '\u00A0h\u00A0' );
+		const bilan = [ recus && pluriel( recus, 'fichier' ) + ( recus > 1 ? ' reçus' : ' reçu' ), envoyes && pluriel( envoyes, 'fichier' ) + ( envoyes > 1 ? ' envoyés' : ' envoyé' ) ].filter( Boolean ).join( ', ' );
+		if ( recus ) {
+			await relireRecu();
+		}
+		direSynchro( [
+			`Synchronisé à ${ heure }. ${ bilan || 'Rien de nouveau' }.`,
+			gardees.length && `Changé sur deux ordinateurs : ${ gardees.map( ( g ) => `«\u00A0${ g.fichier.replace( /\.[^.]+$/, '' ) }\u00A0»` ).join( ', ' ) }. La version de cet ordinateur est en place, l’autre est dans «\u00A0Versions\u00A0».`,
+		].filter( Boolean ).join( ' ' ) );
+	} finally {
+		boutons.forEach( ( b ) => {
+			b.disabled = false;
+		} );
+	}
+}
+
+/* Des fichiers sont arrivés : la page les relit. */
+async function relireRecu() {
+	const textes = await trouverTextes( racine, outil );
+	listerTextes( textes );
+	if ( ! projet ) {
+		return;
+	}
+	// Ce qui a été tapé pendant l’échange s’enregistre d’abord, ou demande quel texte garder.
+	if ( ! await toutEnregistrer() ) {
+		return;
+	}
+	const ici = textes.find( ( t ) => t.chemin === cheminOuvert );
+	if ( ! ici ) {
+		$( 'alerte' ).textContent = 'Ce texte a été retiré depuis un autre ordinateur. Choisissez-en un autre avec « Changer de texte ».';
+		return;
+	}
+	const scene = ouverte;
+	const mode = ! murOuvert() ? '' : enCote() ? 'cote' : 'seul';
+	await ouvrirTexte( ici );
+	if ( scene && scene !== ouverte && projet.trouver( scene ) ) {
+		montrerScene( scene );
+	}
+	if ( mode === 'seul' ) {
+		montrerMur( mode );
+		await mur.montrer();
+	}
+}
+
+for ( const bouton of document.querySelectorAll( '.synchroniser' ) ) {
+	bouton.addEventListener( 'click', async () => {
+		if ( projet && ! await quitterTexte() ) {
+			return;
+		}
+		try {
+			await echanger( () => synchroniserDepot( racine, projet ? cheminOuvert : rangement() ) );
+		} catch ( erreur ) {
+			direSynchro( `Pas de synchronisation. Vos textes sont enregistrés sur cet ordinateur. ${ erreur.message }` );
+		}
+		bouton.focus();
+	} );
+}
+
+$( 'relier-depot' ).addEventListener( 'click', () => {
+	$( 'dg-erreur' ).textContent = '';
+	$( 'dg-lieu' ).textContent = `Dossier relié : ${ [ racine.complet, rangement() ].filter( Boolean ).join( racine.complet.includes( '\\' ) ? '\\' : '/' ) }`;
+	$( 'dialogue-depot' ).showModal();
+} );
+
+$( 'dialogue-depot' ).querySelector( 'form' ).addEventListener( 'submit', async ( e ) => {
+	e.preventDefault();
+	$( 'dg-erreur' ).textContent = '';
+	$( 'dg-relier' ).disabled = true;
+	try {
+		await echanger( () => relierDepot( racine, rangement(), $( 'dg-adresse' ).value.trim() ) );
+		$( 'dialogue-depot' ).close();
+		await montrerDepot();
+		document.querySelector( '#choix .synchroniser' ).focus();
+	} catch ( erreur ) {
+		direSynchro( '' );
+		$( 'dg-erreur' ).textContent = `Le dépôt n’est pas relié. ${ erreur.message }`;
+		$( 'dg-adresse' ).focus();
+	} finally {
+		$( 'dg-relier' ).disabled = false;
+	}
+} );
 
 /* Mur */
 
@@ -407,6 +559,7 @@ const HOTE = {
 
 const documentation = new Documentation( {
 	racine: () => racine,
+	projet: () => projet,
 	creerFiche: () => demanderFiche(),
 	liensGardes: () => projet.liensGardes(),
 	garder: async ( d, pourScene ) => {
@@ -1522,7 +1675,8 @@ async function demanderLieu() {
 	reglagesLieu = await emplacements();
 	const { coffres, coffre, sousDossier } = reglagesLieu;
 	$( 'dl-erreur' ).textContent = '';
-	$( 'dl-obsidian' ).checked = true;
+	// Sans coffre, il ne reste que le choix d’un dossier.
+	$( coffres.length ? 'dl-obsidian' : 'dl-autre' ).checked = true;
 	$( 'dl-sous-dossier' ).value = sousDossier;
 	// Au premier choix, les deux cases sont cochées : la fois suivante, la page s’ouvre au bon endroit.
 	$( 'dl-coffre-defaut' ).checked = true;
@@ -1530,7 +1684,7 @@ async function demanderLieu() {
 	await montrerCoffre();
 	basculerLieu();
 	$( 'dialogue-lieu' ).showModal();
-	$( coffres.length ? 'dl-coffre' : 'dl-parcourir' ).focus();
+	$( coffres.length ? 'dl-coffre' : 'dl-valider' ).focus();
 }
 
 async function montrerCoffre() {
@@ -1547,6 +1701,11 @@ async function montrerCoffre() {
 function montrerCaseDossier() {
 	const connu = reglagesLieu.dossiers[ $( 'dl-coffre' ).value ];
 	$( 'dl-dossier-defaut' ).checked = connu === undefined || connu === $( 'dl-dossier' ).value;
+	// Un atelier commencé avant la version 0.22.0 garde son sous-dossier.
+	const ancien = [ $( 'dl-dossier' ).value, 'Outil d\'écriture' ].filter( Boolean ).join( '/' );
+	if ( $( 'dl-sous-dossier' ).value === 'ebauchoir' && [ ...$( 'dl-dossier' ).options ].some( ( o ) => o.value === ancien ) ) {
+		$( 'dl-sous-dossier' ).value = 'Outil d\'écriture';
+	}
 }
 
 function basculerLieu() {
@@ -1735,7 +1894,7 @@ $( 'dialogue-textes' ).addEventListener( 'submit', async () => {
 	try {
 		await ouvrirTexte( t );
 	} catch ( erreur ) {
-		$( 'alerte' ).textContent = `« ${ t.dossier.name } » ne s’ouvre pas. Vérifiez que son dossier existe encore. (${ erreur.message })`;
+		$( 'alerte' ).textContent = `« ${ t.titre } » ne s’ouvre pas. Vérifiez que son dossier existe encore. (${ erreur.message })`;
 	}
 } );
 
@@ -1758,7 +1917,7 @@ $( 'dx-accueil' ).addEventListener( 'click', async () => {
 	annoncerVersion();
 	await essayer( async () => {
 		const textes = await trouverTextes( racine, outil );
-		if ( atelier || textes.length > 1 ) {
+		if ( atelier || racine.maison || textes.length > 1 ) {
 			await recevoir( racine );
 		}
 	} );
@@ -2090,7 +2249,7 @@ $( 'nouvelle-scene' ).addEventListener( 'click', async () => {
 function demanderTexte() {
 	$( 'dt-nom' ).value = '';
 	$( 'dt-erreur' ).textContent = '';
-	$( 'dt-lieu' ).textContent = `Son dossier sera rangé dans « ${ atelier ? `${ racine.name } / ${ outil }` : racine.name } ».`;
+	$( 'dt-lieu' ).textContent = `Son dossier sera rangé dans « ${ [ racine.name, rangement() ].filter( Boolean ).join( ' / ' ) } ».`;
 	$( 'dialogue-texte' ).showModal();
 }
 $( 'nouveau-texte' ).addEventListener( 'click', demanderTexte );
@@ -2099,7 +2258,7 @@ $( 'dialogue-texte' ).querySelector( 'form' ).addEventListener( 'submit', async 
 	e.preventDefault();
 	$( 'dt-creer' ).disabled = true;
 	try {
-		const texte = await creerTexte( racine, atelier || racine.id === parDefaut?.id ? outil : '', $( 'dialogue-texte' ).querySelector( '[name=format]:checked' ).value, $( 'dt-nom' ).value, racine.coffre ?? racine.name );
+		const texte = await creerTexte( racine, rangement(), $( 'dialogue-texte' ).querySelector( '[name=format]:checked' ).value, $( 'dt-nom' ).value, racine.coffre ?? racine.name );
 		$( 'dialogue-texte' ).close();
 		ouvrirEnGrand();
 		await ouvrirTexte( texte, true );
@@ -2419,6 +2578,13 @@ essayer( async () => {
 	if ( etat.atelier ) {
 		parDefaut = etat.atelier;
 		await recevoir( etat.atelier );
+	} else if ( etat.maison ) {
+		parDefaut = etat.maison;
+		if ( etat.dernier ) {
+			$( 'revenir' ).hidden = false;
+		} else {
+			await recevoir( etat.maison );
+		}
 	} else if ( ! etat.dernier ) {
 		await demanderLieu();
 	}

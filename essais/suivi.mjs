@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { choisirTexte, copie, ecrire, erreurs, fermer, lire, page, photo } from './page.mjs';
 
 const A = process.env.ATELIER;
-let T = `${ A }/Outil d'écriture/Le phare`;
+let T = `${ A }/Outil d'écriture/le-phare`;
 const murs = () => readdirSync( join( copie, T ) ).filter( ( n ) => n.endsWith( '.canvas' ) );
 const mur = async () => JSON.parse( ( await lire( `${ T }/${ murs()[ 0 ] }` ) ).toString() );
 const attendre = async ( test, quoi ) => {
@@ -179,7 +179,7 @@ await page.setViewportSize( { width: 1366, height: 768 } );
 await page.click( '#changer-texte' );
 await page.click( '#dx-accueil' );
 await page.waitForSelector( '#choix:not([hidden])' );
-T = `${ A }/Outil d'écriture/Les phares`;
+T = `${ A }/Outil d'écriture/les-phares`;
 await creerTexte( 'Les phares', 'article' );
 await page.locator( '#plan-liste button' ).first().click();
 await page.waitForSelector( '#texte:not([hidden])' );

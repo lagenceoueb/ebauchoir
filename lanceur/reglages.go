@@ -11,7 +11,17 @@ import (
 	"strings"
 )
 
-const sousDossierInitial = "Outil d'écriture"
+// Sans espace, accent ni majuscule : ce nom se lit de la même façon sur tous les systèmes.
+const sousDossierInitial = "ebauchoir"
+
+// Le dossier d’Ébauchoir, à la racine de celui de l’utilisateur. Il sert quand l’ordinateur n’a pas de coffre Obsidian.
+func dossierMaison() string {
+	perso, err := os.UserHomeDir()
+	if err != nil {
+		return ""
+	}
+	return filepath.Join(perso, sousDossierInitial)
+}
 
 // Réglages gardés dans le profil de l’utilisateur : ils survivent à une mise à jour du programme.
 type reglages struct {

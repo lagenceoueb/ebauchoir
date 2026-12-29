@@ -21,7 +21,7 @@
 	</div>
 	<p>Logiciel d’écriture polyvalent : nouvelles, articles, romans, essais, animations. Documentation et tableau blanc inclus. Compatible Markdown, options de synchronisation avec Obsidian, Quillpad et QuillNotePad.</p>
 	<p class="version aide"></p>
-	<p>Ce logiciel ouvre un dossier de l’atelier et enregistre vos textes dans leurs fichiers Markdown. Rien de vos textes ne part sur Internet, sauf les mots que vous cherchez sur un autre site. À l’accueil, ou quand vous le demandez, le logiciel cherche sur GitHub si une nouvelle version est sortie.</p>
+	<p>Ce logiciel ouvre un dossier de l’atelier et enregistre vos textes dans leurs fichiers Markdown. Rien ne part sur Internet, sauf les mots que vous cherchez sur un autre site, et vos textes si vous reliez leur dossier à un dépôt Git. À l’accueil, ou quand vous le demandez, le logiciel cherche sur GitHub si une nouvelle version est sortie.</p>
 	<p class="actions">
 		<button type="button" id="rouvrir" aria-describedby="explique-rouvrir" hidden></button>
 		<button type="button" id="revenir" aria-describedby="explique-revenir" hidden>Revenir à mes textes</button>
@@ -40,7 +40,8 @@
 		<h2>Choisir un texte</h2>
 		<p id="choix-vide">Aucun texte dans ce dossier pour l’instant.</p>
 		<p id="choix-liste" class="ligne"><label for="choix-texte">Texte</label> <select id="choix-texte"></select> <button type="button" id="choix-ouvrir" class="principal">Ouvrir</button></p>
-		<p class="actions"><button type="button" id="nouveau-texte" aria-describedby="explique-nouveau-texte">Créer un texte...</button></p>
+		<p class="actions"><button type="button" id="nouveau-texte" aria-describedby="explique-nouveau-texte">Créer un texte...</button> <button type="button" class="synchroniser" aria-describedby="explique-synchroniser" hidden>Synchroniser</button> <button type="button" id="relier-depot" aria-describedby="explique-depot" hidden>Relier à un dépôt Git...</button></p>
+		<p class="synchro-etat aide" role="status"></p>
 	</section>
 	<p id="accueil-erreur" class="erreur" role="alert"></p>
 	<section id="guide" class="guide" aria-labelledby="guide-titre">
@@ -93,10 +94,15 @@
 		<p>Le tableau blanc se construit pendant que vous écrivez. Une scène créée, un fil noté, un point à trancher, une note de documentation : chacun reçoit sa carte. Pour un article, ce sont la thèse, les parties et les sources, avec les recherches pour un article de fond. « Tableau blanc » l’affiche en entier. Dans le tableau, « Mettre à côté du texte » le garde près de votre page, « Afficher en entier » l’agrandit, « Fermer le tableau » le range.</p>
 		<p>Déplacez les cartes, reliez-les, ouvrez une scène d’un double-clic. L’outil laisse en place une carte que vous avez déplacée, ne réécrit pas une carte que vous avez modifiée et ne remet pas une carte supprimée. « Ajouter ce qui manque » les remet toutes. Le tableau est un fichier .canvas, un format ouvert qu’Obsidian lit et modifie aussi.</p>
 		<h3>Pour commencer</h3>
-		<p>Indiquez où sont vos textes : votre coffre Obsidian, puis un dossier. Avec les cases « par défaut », la page s’ouvrira là la fois suivante.</p>
+		<p>Sans coffre Obsidian sur l’ordinateur, vos textes vont dans « ebauchoir », à la racine de votre dossier personnel. Rien à régler.</p>
+		<p>Avec un coffre, indiquez où sont vos textes : le coffre, puis un dossier. Avec les cases « par défaut », la page s’ouvrira là la fois suivante.</p>
 		<p>Le lanceur enregistre les fichiers pendant que vous écrivez. Sous Windows, il n’a pas de fenêtre et reste ouvert quand vous fermez l’onglet : l’icône d’Ébauchoir rouvre la page. À la fin, cliquez sur « Quitter », à l’accueil.</p>
-		<p>« Créer un texte » range chaque texte dans son dossier, à l’intérieur du sous-dossier de l’outil. Les textes déjà présents restent à leur place : si vous en ouvrez un, il s’enregistre là où il est. Pour l’essai, prenez une copie.</p>
+		<p>« Créer un texte » range chaque texte dans son dossier. Le nom de ce dossier n’a ni espace, ni accent, ni majuscule : « L’été à Sète » va dans « l-ete-a-sete ». La liste montre le vrai titre. Les textes déjà présents restent à leur place : si vous en ouvrez un, il s’enregistre là où il est. Pour l’essai, prenez une copie.</p>
 		<p>Si un texte manque dans la liste, regardez le dossier écrit au-dessus d’elle. « Changer d’emplacement » en ouvre un autre.</p>
+		<h3>Continuer sur un autre ordinateur</h3>
+		<p>« Relier à un dépôt Git », à l’accueil, demande l’adresse d’un dépôt que vous avez créé chez l’hébergeur de votre choix. Le bouton apparaît si Git est installé. Faites-le une fois sur chaque ordinateur, avec la même adresse. Ébauchoir marche aussi sans dépôt.</p>
+		<p>Ensuite, cliquez sur « Synchroniser » avant d’écrire, puis à la fin. L’outil reçoit les textes des autres ordinateurs et envoie ceux d’ici. Si le même passage a changé des deux côtés, la version de cet ordinateur reste en place et l’autre va dans « Versions ».</p>
+		<p>Un texte commencé sans Obsidian garde ses cartes et ses liens quand vous l’ouvrez dans votre coffre : l’outil corrige leurs chemins à l’ouverture.</p>
 		<h3>Écrire un roman</h3>
 		<p>Le plan range les scènes par chapitre. Choisissez le chapitre d’une scène au-dessus de son texte : « Nouveau chapitre » en ouvre un à la suite. « Modifier le chapitre » change son titre ou sa place. Au bord d’un chapitre, « Monter » et « Descendre » font passer la scène dans le chapitre voisin.</p>
 		<p>Les repères de la scène disent qui la perçoit, qui y est, où et quand, et suivent trois fils. Sur le tableau blanc, chaque chapitre a son étage. À l’export, chaque chapitre commence sur une page neuve, et vous pouvez n’en sortir qu’un.</p>
@@ -132,6 +138,7 @@
 			<button type="button" id="voir-plan" aria-describedby="explique-plan" aria-expanded="true" aria-controls="plan">Plan</button>
 			<button type="button" id="voir-reperes" aria-describedby="explique-reperes" aria-expanded="true" aria-controls="reperes">Repères</button>
 			<button type="button" id="voir-documentation" aria-describedby="explique-documentation" aria-expanded="false" aria-controls="documentation">Documentation</button>
+			<button type="button" class="synchroniser" aria-describedby="explique-synchroniser" hidden>Synchroniser</button>
 			<button type="button" id="plein-ecran" aria-describedby="explique-plein-ecran" aria-pressed="false">Plein écran</button>
 			<button type="button" id="voir-guide">Mode d’emploi</button>
 			<button type="button" id="publier" aria-describedby="explique-blog" class="article-seul principal" hidden>Sortir pour le blog...</button>
@@ -140,6 +147,7 @@
 		</div>
 	</header>
 	<p id="alerte" class="erreur" role="alert"></p>
+	<p class="synchro-etat aide" role="status"></p>
 	<div class="corps">
 	<div class="colonnes" id="colonnes">
 		<nav id="plan" aria-labelledby="plan-titre">
@@ -387,6 +395,18 @@
 	<p class="actions"><button type="button" id="dj-fermer" class="annuler">Fermer</button> <button type="button" id="dj-installer" class="principal">Mettre à jour</button></p>
 </dialog>
 
+<dialog id="dialogue-depot" aria-labelledby="dg-titre">
+	<form method="dialog">
+		<h2 id="dg-titre">Relier à un dépôt Git</h2>
+		<p>Vos textes passent alors d’un ordinateur à l’autre, et chaque version est gardée.</p>
+		<p><label for="dg-adresse">Adresse du dépôt</label> <input id="dg-adresse" type="text" autocomplete="off" spellcheck="false" aria-describedby="dg-aide dg-erreur"></p>
+		<p id="dg-aide" class="aide">Créez-le chez l’hébergeur de votre choix. Prenez un dépôt privé et vide, ou celui que vous avez déjà relié depuis un autre ordinateur. Son adresse commence par https:// ou git@.</p>
+		<p id="dg-lieu" class="aide"></p>
+		<p id="dg-erreur" class="erreur" role="alert"></p>
+		<p class="actions"><button type="button" class="annuler">Annuler</button> <button type="submit" id="dg-relier" class="principal">Relier le dépôt</button></p>
+	</form>
+</dialog>
+
 <dialog id="dialogue-textes" aria-labelledby="dx-titre">
 	<form method="dialog">
 		<h2 id="dx-titre">Changer de texte</h2>
@@ -533,6 +553,8 @@
 	<p id="explique-quitter">Arrête Ébauchoir. Sous Windows, fermer l’onglet ne l’arrête pas.</p>
 	<p id="explique-nouveau-texte">Demande un format et un titre, puis crée le dossier du texte.</p>
 	<p id="explique-maj">Demande à GitHub si une nouvelle version est sortie. Rien ne s’installe sans votre accord.</p>
+	<p id="explique-synchroniser">Reçoit les textes de vos autres ordinateurs, puis envoie ceux d’ici.</p>
+	<p id="explique-depot">Retrouvez vos textes sur vos autres ordinateurs. Vous choisissez l’hébergeur.</p>
 	<p id="explique-changer">Enregistre votre travail, puis propose vos autres textes et l’accueil.</p>
 	<p id="explique-tableau">Montre votre texte en cartes à déplacer et à relier. Un second clic revient au texte.</p>
 	<p id="explique-plan">Affiche ou masque la colonne de gauche.</p>

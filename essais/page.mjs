@@ -23,7 +23,7 @@ export const adresse = `http://localhost:${ port }/`;
 const reglages = join( travail, 'reglages.json' );
 // Un atelier déjà choisi par défaut. PREMIER : comme au tout premier lancement, sans réglages.
 if ( process.env.ATELIER && ! process.env.PREMIER ) {
-	writeFileSync( reglages, JSON.stringify( { coffre: copie, dossiers: { [ copie ]: process.env.ATELIER } } ) );
+	writeFileSync( reglages, JSON.stringify( { coffre: copie, dossiers: { [ copie ]: process.env.ATELIER }, sousDossier: 'Outil d\'écriture' } ) );
 }
 // La liste des coffres que tient Obsidian, dont un coffre effacé depuis.
 if ( process.env.ATELIER ) {
@@ -40,7 +40,7 @@ export const options = [ '-sans-navigateur', '-port', port, '-reglages', reglage
 let service;
 process.on( 'exit', () => service?.kill() );
 export async function lancer() {
-	service = spawn( programme, options, { stdio: [ 'ignore', 'pipe', 'inherit' ], env: { ...process.env, XDG_CONFIG_HOME: travail } } );
+	service = spawn( programme, options, { stdio: [ 'ignore', 'pipe', 'inherit' ], env: { ...process.env, XDG_CONFIG_HOME: travail, HOME: travail, USERPROFILE: travail } } );
 	await new Promise( ( resoudre, rejeter ) => {
 		service.stdout.on( 'data', ( t ) => String( t ).includes( 'Laissez' ) && resoudre() );
 		service.on( 'exit', ( code ) => rejeter( new Error( `Le lanceur s’est arrêté (${ code }).` ) ) );

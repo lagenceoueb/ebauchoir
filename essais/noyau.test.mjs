@@ -11,6 +11,7 @@ import { intituler, lireChapitre, regrouper } from '../noyau/roman.js';
 import { bibliographie, citations, deployer, ecrireCitation } from '../noyau/essai.js';
 import { ecrirePassage, enUneLigne, lirePassages, memePassage, remplacerPassage } from '../noyau/passages.js';
 import { direDuree, dureeVisee, ecransDe, lireDuree, listerFaits, remarquesEcrans, transcrire } from '../noyau/animation.js';
+import { nomPortable } from '../noyau/projet.js';
 import { tapuscrire } from '../noyau/tapuscrit.js';
 
 const brut = "---\r\ntype: scène\r\nordre: 3\r\na_trancher: 'Âge : l''an'\r\ndossier: []\r\n---\r\n\r\nUn.\r\nDeux.\r\n";
@@ -267,4 +268,13 @@ test( 'le script d’une animation donne ses écrans, ses remarques et sa transc
 	assert.deepEqual( remarquesEcrans( ecransDe( trois ) ), [ 'écran 1, durée illisible (« 6 à 8 »)' ] );
 	assert.ok( transcrire( [ un, trois ] ).startsWith( 'Texte : Il attend.' ) );
 	assert.equal( listerFaits( [ { titre: 'Un fait <daté>', source: 'A. Nom, 1914, [gallica.bnf.fr](https://gallica.bnf.fr/x)', lien: 'https://gallica.bnf.fr/x' }, { titre: 'Autre', source: '', lien: 'https://b.fr' }, { titre: 'Seul', source: '', lien: '' } ] ), 'Un fait ‹daté›. Source : A. Nom, 1914, gallica.bnf.fr (https://gallica.bnf.fr/x)\nAutre. Source : https://b.fr\nSeul' );
+} );
+
+test( 'le nom d’un dossier passe d’un système à l’autre', () => {
+	assert.equal( nomPortable( 'L’été à Sète' ), 'l-ete-a-sete' );
+	assert.equal( nomPortable( 'E\u0301te\u0301' ), 'ete' );
+	assert.equal( nomPortable( ' L\'œil : "ÆGIR" ? ' ), 'l-oeil-aegir' );
+	assert.equal( nomPortable( 'CON' ), 'con-texte' );
+	assert.equal( nomPortable( '日本' ), 'texte' );
+	assert.match( nomPortable( 'mot '.repeat( 40 ) ), /^[a-z-]{1,60}(?<!-)$/ );
 } );

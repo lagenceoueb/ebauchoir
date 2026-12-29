@@ -25,7 +25,7 @@ Une page seule n’a pas le droit d’enregistrer dans un dossier avec Firefox. 
 
 1. Sous Windows, double-cliquer sur « Installer-Ebauchoir ». La page s’ouvre dans le navigateur à la fin de l’installation. Sous macOS et Linux, extraire l’archive et ouvrir le dossier « Ebauchoir ».
 2. Les fois suivantes, sous Windows, double-cliquer sur l’icône « Ébauchoir », sur le bureau ou dans le menu Démarrer. Sous macOS et Linux, double-cliquer sur « Ebauchoir » dans son dossier, et laisser la petite fenêtre ouverte pendant l’écriture.
-3. Au premier lancement, choisir le coffre Obsidian, puis le dossier. Laisser cochées les cases « par défaut » pour retrouver ces choix la fois suivante. Cliquer sur « Voir mes textes ».
+3. Sans Obsidian, passer à l’étape suivante. Avec Obsidian, choisir le coffre au premier lancement, puis le dossier. Laisser cochées les cases « par défaut » pour retrouver ces choix la fois suivante. Cliquer sur « Voir mes textes ».
 4. Cliquer sur « Créer un texte... », donner un titre et choisir le format.
 5. Remplir la fiche qui s’affiche, en tout ou en partie. Créer ensuite une scène, ou cliquer sur « Chapô » pour un article.
 6. Écrire. L’enregistrement se fait deux secondes après la dernière touche, ou avec Ctrl + S.
@@ -46,17 +46,44 @@ Pour savoir à quoi sert un bouton, y laisser la souris ou y aller avec la touch
 
 ## Où vont les textes
 
-Dans le dossier choisi : « Outil d'écriture », puis un dossier par texte. Ce dossier reprend le modèle « Nouvelle à copier », « Roman à copier », « Essai à copier », « Article à copier », « Article de fond à copier » ou « Animation à copier », s’il se trouve dans « Modèles ». Le sous-dossier « Outil d'écriture » apparaît au premier texte créé.
+Le lanceur les écrit sur le disque, dans des fichiers Markdown. La page les affiche, elle ne garde rien. L’accueil montre l’adresse du dossier ouvert.
 
-Les textes déjà présents dans l’atelier restent à leur place et figurent dans la liste. Un texte ouvert s’enregistre là où il est : essayer d’abord avec une copie de son dossier.
+Sans Obsidian, ils vont dans « ebauchoir », à la racine du dossier personnel : `C:\Users\nom\ebauchoir` sous Windows, `/Users/nom/ebauchoir` sous macOS, `/home/nom/ebauchoir` sous Linux. Ébauchoir crée ce dossier au premier lancement et ne pose aucune question. Avec un coffre Obsidian, il demande où les ranger et propose « ebauchoir », dans l’atelier du coffre. Obsidian et Ébauchoir ouvrent alors les mêmes fichiers.
 
-« Changer d’emplacement... », à l’accueil, sert à choisir un autre coffre, un autre dossier ou le nom du sous-dossier. Si le sous-dossier existe déjà, le renommer aussi dans Obsidian.
+Chaque texte a son dossier, avec un nom simple : « L’été à Sète » devient `l-ete-a-sete`. Ce nom passe d’un système à l’autre sans erreur. L’outil affiche le vrai titre, lu dans la fiche. Le dossier reprend le modèle « Nouvelle à copier », « Roman à copier », « Essai à copier », « Article à copier », « Article de fond à copier » ou « Animation à copier », s’il se trouve dans « Modèles ».
 
-La liste des coffres vient du fichier où Obsidian la garde. Les choix par défaut sont dans « ebauchoir/reglages.json », dans le dossier de configuration de l’utilisateur (sous Windows : %AppData%). Une nouvelle version les retrouve.
+Les textes déjà présents restent à leur place, gardent leur nom et figurent dans la liste, ceux de l’ancien sous-dossier « Outil d'écriture » compris. Un texte ouvert s’enregistre là où il est : essayer d’abord avec une copie de son dossier.
+
+« Changer d’emplacement... », à l’accueil, sert à choisir un autre coffre, un autre dossier ou le nom du sous-dossier. Si le sous-dossier existe déjà, le renommer aussi dans Obsidian.
+
+La liste des coffres vient du fichier où Obsidian la garde. Les choix par défaut sont dans « ebauchoir/reglages.json », dans le dossier de configuration de l’utilisateur (sous Windows : %AppData%). Une nouvelle version les retrouve.
+
+## Continuer un texte sur un autre ordinateur
+
+**Ce que l’on va faire.** Relier le dossier des textes à un dépôt Git, puis cliquer sur « Synchroniser » en arrivant et en partant.
+
+**Pourquoi.** Le texte passe d’un ordinateur sans Obsidian à un autre qui a un coffre, et Git garde chaque version envoyée.
+
+**Prérequis.** Git installé sur chaque ordinateur ([git-scm.com](https://git-scm.com/downloads)), et un dépôt privé et vide chez l’hébergeur de son choix.
+
+**Comment.**
+
+1. Sur le premier ordinateur, à l’accueil, cliquer sur « Relier à un dépôt Git... », coller l’adresse du dépôt, puis « Relier le dépôt ». L’hébergeur peut demander de se connecter. Git garde cet accès, Ébauchoir ne voit pas le mot de passe.
+2. Écrire, puis cliquer sur « Synchroniser » avant de partir.
+3. Sur le second, installer Ébauchoir, choisir le coffre s’il y en a un, et relier la même adresse. Les textes arrivent.
+4. Ensuite, « Synchroniser » suffit, d’un côté comme de l’autre. Il reçoit d’abord, il envoie après.
+
+Si le même passage a changé sur les deux ordinateurs, la version de celui où l’on se trouve reste en place. L’autre va dans « Versions », et l’outil le dit. Pour le tableau blanc, un fichier entier l’emporte de la même façon.
+
+Dans un coffre, seul le sous-dossier des textes est relié : le reste du coffre n’entre pas dans le dépôt. Les liens et les cartes du tableau blanc suivent le texte à sa nouvelle place.
+
+## Avec QuillNotePad
+
+Une note prise dans QuillNotePad peut rejoindre la documentation d’un texte. Dans QuillNotePad, ajouter le dossier du texte dans « Autre dossier », avec `Dossier` comme sous-dossier des nouveaux fichiers. Une note qui y est rangée s’affiche ensuite dans « Documentation ». QuillNotePad 1.0.0 n’affiche pas les scènes déjà écrites.
 
 ## Ce que le lanceur peut faire
 
-Il lit et écrit dans les dossiers choisis avec « Changer d’emplacement... ». Pour ce choix, il montre à la page le nom des dossiers de l’ordinateur. Il lit aussi, sans pouvoir les modifier, les notes du coffre qui contient ce dossier. Il ne supprime aucun texte. Il répond seulement à sa propre page, sur cet ordinateur, et refuse les autres sites. Il n’envoie rien des textes sur Internet, sauf les mots cherchés, vers les sites cochés, quand on clique sur « Chercher sur ces sites ». À l’accueil, il demande à GitHub le numéro de la dernière version, au plus toutes les six heures.
+Il lit et écrit dans les dossiers choisis avec « Changer d’emplacement... ». Pour ce choix, il montre à la page le nom des dossiers de l’ordinateur. Il lit aussi, sans pouvoir les modifier, les notes du coffre qui contient ce dossier. Il ne supprime aucun texte. Il répond seulement à sa propre page, sur cet ordinateur, et refuse les autres sites. Il n’envoie rien des textes sur Internet, sauf les mots cherchés, vers les sites cochés, quand on clique sur « Chercher sur ces sites », et les textes eux-mêmes, si leur dossier est relié à un dépôt Git, quand on clique sur « Synchroniser ». À l’accueil, il demande à GitHub le numéro de la dernière version, au plus toutes les six heures.
 
 S’il s’arrête pendant l’écriture, le texte reste dans la page. Relancer Ébauchoir, fermer la nouvelle page, revenir à la première et enregistrer avec Ctrl + S.
 
@@ -196,7 +223,7 @@ Les dessins de « fenetre/dessins » sont de JmS et portent sa signature. Ils so
 
 « noyau » lit et écrit les textes, « fenetre » les affiche, « lanceur » (en Go) sert la page et touche aux fichiers. Aucune dépendance.
 
-`node construire.mjs` prépare dans « sorties » l’installateur Windows et les archives Mac et Linux. Il faut Node.js, Go, NSIS et la commande zip. L’installateur est décrit dans « installateur/ebauchoir.nsi ». `node --test essais/noyau.test.mjs` vérifie le noyau, `go test` (dans « lanceur ») la lecture des sites. Les essais de la page (« fenetre.mjs », « mur.mjs », « atelier.mjs », « article.mjs », « fiche.mjs » et « documentation.mjs », « suivi.mjs », « roman.mjs », « essai.mjs », « fond.mjs » et « luminosite.mjs », « ecran.mjs », « plan.mjs », « animation.mjs », « bulle.mjs ») demandent aussi Playwright.
+`node construire.mjs` prépare dans « sorties » l’installateur Windows et les archives Mac et Linux. Il faut Node.js, Go, NSIS et la commande zip. L’installateur est décrit dans « installateur/ebauchoir.nsi ». `node --test essais/noyau.test.mjs` vérifie le noyau, `go test` (dans « lanceur ») la lecture des sites. Les essais de la page (« fenetre.mjs », « mur.mjs », « atelier.mjs », « article.mjs », « fiche.mjs » et « documentation.mjs », « suivi.mjs », « roman.mjs », « essai.mjs », « fond.mjs » et « luminosite.mjs », « ecran.mjs », « plan.mjs », « animation.mjs », « bulle.mjs ») demandent aussi Playwright. « deuxpostes.mjs » fait passer un texte entre deux ordinateurs et demande Git en plus.
 
 Pour publier une version, changer son numéro dans « package.json » et la décrire dans « JOURNAL.md », puis fusionner dans « main ». « .github/workflows/publier.yml » lance les essais du noyau et du lanceur, construit les fichiers et crée la publication, étiquette comprise.
 

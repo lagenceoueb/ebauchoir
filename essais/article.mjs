@@ -54,7 +54,7 @@ await page.check( '#dt-article' );
 await photo( 'nouvel-article' );
 await page.click( '#dialogue-texte [type=submit]' );
 await page.waitForSelector( '#nouvelle-partie' );
-const T = `${ A }/Outil d'écriture/Mon article`;
+const T = `${ A }/Outil d'écriture/mon-article`;
 assert.match( await texteDe( `${ T }/Fiche du texte.md` ), /^forme: article$/m );
 assert.ok( ! existsSync( join( copie, T, 'Scènes' ) ) );
 for ( const c of [ '#monter', '#etat', '#nouvelle-scene', '#placer' ] ) {

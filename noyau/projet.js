@@ -20,9 +20,35 @@ const SUIVIS = [ 'Suivi du tableau blanc.json', 'Suivi du mur.json' ];
 const FICHES = { Personnages: [ 'Personnage.md', 'personnage' ], Lieux: [ 'Lieu.md', 'lieu' ], Recherches: [ 'Recherche.md', 'recherche' ], Dessins: [ 'Dessin.md', 'dessin' ] };
 const GENRES = { recit: [ 'Personnages', 'Lieux' ], fond: [ 'Recherches' ], animation: [ 'Personnages', 'Lieux', 'Dessins' ] };
 
+/* Un lien d’Obsidian qui donne un chemin, et le modèle de scène que note Longform. */
+const LIEN_CHEMIN = /(\[\[)([^\]|#\n]*\/[^\]|#\n]*)/g;
+const MODELE_LONGFORM = /^([ \t]*sceneTemplate:[ \t]*"?)([^"\r\n]*\/[^"\r\n]*)/gm;
+
+/* Les cartes d’un tableau blanc qui montrent un fichier. Un tableau illisible n’en a pas. */
+function cartesDe( brut ) {
+	try {
+		return ( JSON.parse( brut ).nodes ?? [] ).filter( ( n ) => n.type === 'file' && typeof n.file === 'string' );
+	} catch {
+		return [];
+	}
+}
+
 /* Un nom de fichier court : un titre de livre ancien peut faire trois lignes. */
 const raccourcir = ( t ) => t.length > 90 ? t.slice( 0, 90 ).replace( /\s+\S*$/, '' ).replace( /[\s,;.]+$/, '' ) : t;
-const nomSur = ( t ) => t.replace( /[\\/:*?"<>|#^[\]]/g, '' ).replace( /\s+/g, ' ' ).replace( /[. ]+$/, '' ).trim();
+const nomSur = ( t ) => t.normalize().replace( /[\\/:*?"<>|#^[\]]/g, '' ).replace( /\s+/g, ' ' ).replace( /[. ]+$/, '' ).trim();
+/**
+ * Le nom du dossier d’un texte : minuscules sans accent, chiffres et tirets. Il se lit de la même façon sur tous les systèmes.
+ */
+export function nomPortable( titre ) {
+	const nom = titre.toLowerCase().replace( /œ/g, 'oe' ).replace( /æ/g, 'ae' ).replace( /ß/g, 'ss' ).normalize( 'NFD' ).replace( /\p{M}/gu, '' )
+		.replace( /[^a-z0-9]+/g, '-' ).slice( 0, 60 ).replace( /^-|-$/g, '' );
+	// Windows réserve quelques noms. Un titre sans lettre latine n’en laisse aucun.
+	return ! nom ? 'texte' : /^(?:con|prn|aux|nul|com\d|lpt\d)$/.test( nom ) ? `${ nom }-texte` : nom;
+}
+const FICHE = 'Fiche du texte.md';
+const PORTABLE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+/* Le sous-dossier de l’outil, avant et depuis la version 0.22.0. */
+const OUTILS = [ 'ebauchoir', 'Outil d\'écriture' ];
 const enCitation = ( t ) => t.trim().split( /\r?\n/ ).map( ( l ) => `> ${ l.trim() }`.trim() ).join( '\n' );
 const deux = ( n ) => String( n ).padStart( 2, '0' );
 const horodater = ( d ) => `${ d.getFullYear() }-${ deux( d.getMonth() + 1 ) }-${ deux( d.getDate() ) } ${ deux( d.getHours() ) }h${ deux( d.getMinutes() ) }`;
@@ -80,7 +106,7 @@ async function nomLibre( dossier, base, extension ) {
  */
 async function estTexte( dossier ) {
 	for await ( const [ nom, element ] of dossier.entries() ) {
-		if ( element.kind === 'directory' ? [ 'Scènes', 'Sections' ].includes( nom.normalize() ) : nom === ARTICLE ) {
+		if ( element.kind === 'directory' ? [ 'Scènes', 'Sections' ].includes( nom.normalize() ) : [ ARTICLE, FICHE ].includes( nom ) ) {
 			return true;
 		}
 	}
@@ -88,27 +114,53 @@ async function estTexte( dossier ) {
 }
 
 /**
+/**
+ * Rend le titre écrit dans la fiche d’un texte, ou vide.
+ */
+async function titreDe( dossier ) {
+	const noms = ( await lister( dossier ) ).filter( ( n ) => ! [ ARTICLE, 'Sommaire.md', 'Continuité.md' ].includes( n.normalize() ) );
+	for ( const nom of noms.sort( ( a, b ) => b.startsWith( 'Fiche' ) - a.startsWith( 'Fiche' ) ) ) {
+		const { type, titre } = proprietes( await lire( dossier, nom ) );
+		if ( type === 'texte' ) {
+			return String( titre ?? '' ).trim();
+		}
+	}
+	return '';
+}
+
+/**
  * Cherche les textes dans un dossier : lui-même, ses sous-dossiers directs, et ceux de l’outil.
  *
  * @param {FileSystemDirectoryHandle} racine Dossier choisi.
  * @param {string}                    outil  Nom du sous-dossier de l’outil.
- * @return {Promise<{dossier: FileSystemDirectoryHandle, chemin: string, outil: boolean}[]>} Textes trouvés.
+ * @return {Promise<{dossier: FileSystemDirectoryHandle, chemin: string, titre: string, outil: string}[]>} Textes trouvés. « outil » est le sous-dossier de l’outil, ou vide.
  */
 export async function trouverTextes( racine, outil ) {
 	if ( await estTexte( racine ) ) {
-		return [ { dossier: racine, chemin: '', outil: false } ];
+		return [ { dossier: racine, chemin: '', titre: await titreDe( racine ) || racine.name, outil: '' } ];
 	}
-	const chercher = async ( dossier, debut, dansOutil ) => {
+	const chercher = async ( dossier, propre ) => {
 		const textes = [];
 		for await ( const element of dossier.values() ) {
 			if ( element.kind === 'directory' && ! element.name.startsWith( '.' ) && await estTexte( element ) ) {
-				textes.push( { dossier: element, chemin: debut + element.name, outil: dansOutil } );
+				// Un dossier au nom simplifié se montre sous son vrai titre.
+				const titre = PORTABLE.test( element.name ) && await titreDe( element ).catch( () => '' );
+				textes.push( { dossier: element, chemin: ( propre && `${ propre }/` ) + element.name, titre: titre || element.name, outil: propre } );
 			}
 		}
-		return textes.sort( ( a, b ) => comparer( a.dossier.name, b.dossier.name ) );
+		for ( const t of textes.filter( ( x ) => x.titre !== x.dossier.name && textes.some( ( y ) => y !== x && y.titre === x.titre ) ) ) {
+			t.titre += ` (${ t.dossier.name })`;
+		}
+		return textes.sort( ( a, b ) => comparer( a.titre, b.titre ) );
 	};
-	const propre = await sousDossier( racine, outil );
-	return [ ...( propre ? await chercher( propre, `${ outil }/`, true ) : [] ), ...await chercher( racine, '', false ) ];
+	const ranges = [];
+	for ( const nom of new Set( [ outil, ...OUTILS ] ) ) {
+		const propre = await sousDossier( racine, nom );
+		if ( propre && ! await estTexte( propre ) ) {
+			ranges.push( ...await chercher( propre, nom ) );
+		}
+	}
+	return [ ...ranges, ...await chercher( racine, '' ) ];
 }
 
 const MODELES = { nouvelle: 'Nouvelle à copier', article: 'Article à copier', fond: 'Article de fond à copier', roman: 'Roman à copier', essai: 'Essai à copier', animation: 'Animation à copier' };
@@ -133,15 +185,26 @@ export async function modele( racine, format = 'nouvelle' ) {
  * @return {Promise<{dossier: FileSystemDirectoryHandle, chemin: string}>} Texte créé.
  */
 export async function creerTexte( racine, outil, format, titre, coffre ) {
-	const nom = nomSur( titre ).replace( /^\.+/, '' );
-	if ( ! nom ) {
+	if ( ! nomSur( titre ).replace( /^\.+/, '' ) ) {
 		throw new RangeError( 'titre' );
 	}
 	const parent = outil ? await sousDossier( racine, outil, true ) : racine;
-	for await ( const [ pris ] of parent.entries() ) {
-		if ( pris.normalize().toLowerCase() === nom.normalize().toLowerCase() ) {
+	// Deux titres voisins, « Été » et « Ete », donnent le même nom : le second reçoit un numéro.
+	const base = nomPortable( titre );
+	const pris = new Map();
+	for await ( const [ n, element ] of parent.entries() ) {
+		pris.set( n.toLowerCase(), element );
+		if ( n.normalize().toLowerCase() === nomSur( titre ).toLowerCase() ) {
 			throw new RangeError( 'pris' );
 		}
+	}
+	let nom = base;
+	for ( let n = 2; pris.has( nom ); n++ ) {
+		const autre = pris.get( nom );
+		if ( autre.kind === 'directory' && ( await titreDe( autre ) ).normalize().toLowerCase() === titre.trim().normalize().toLowerCase() ) {
+			throw new RangeError( 'pris' );
+		}
+		nom = `${ base }-${ n }`;
 	}
 	const chemin = `${ outil ? `${ outil }/` : '' }${ nom }`;
 	const valeurs = { texte: titre.trim().replace( /(["\\])/g, '\\$1' ), dossier: `${ coffre ? `${ coffre }/` : '' }${ chemin }` };
@@ -201,15 +264,23 @@ export class Projet {
 		this.lireAilleurs = async () => ( { chemin: null } );
 		// Le chemin de ce texte depuis la racine du coffre.
 		this.lieuCoffre = chemin || dossier.name;
+		// Les endroits où ce texte se trouvait avant, sur cet ordinateur ou sur un autre. Des liens et des cartes les nomment encore.
+		this.anciensLieux = [];
 	}
 
 	async charger() {
-		const sections = await sousDossier( this.dossier, 'Sections' );
-		const scenes = sections ?? await sousDossier( this.dossier, 'Scènes' );
+		const notes = await lister( this.dossier );
+		let sections = await sousDossier( this.dossier, 'Sections' );
+		let scenes = sections ?? await sousDossier( this.dossier, 'Scènes' );
+		// Git ne garde pas les dossiers vides : un texte sans aucune scène arrive sans le sien.
+		if ( ! scenes && ! notes.includes( ARTICLE ) && notes.includes( FICHE ) ) {
+			const forme = String( proprietes( await lire( this.dossier, FICHE ) ).forme ?? '' ).trim().toLowerCase();
+			scenes = await sousDossier( this.dossier, forme === 'essai' ? 'Sections' : 'Scènes', true );
+			sections = forme === 'essai' ? scenes : null;
+		}
 		// Un essai a des sections là où un récit a des scènes.
 		this.essai = Boolean( sections );
 		this.nomScenes = sections ? 'Sections' : 'Scènes';
-		const notes = await lister( this.dossier );
 		// Un article tient dans une seule note, que l’on traite comme une scène unique.
 		this.article = ! scenes && notes.includes( ARTICLE );
 		this.dossierScenes = this.article ? this.dossier : scenes ?? await this.dossier.getDirectoryHandle( 'Scènes' );
@@ -364,7 +435,8 @@ export class Projet {
 	async passagesDe( chemin ) {
 		const cible = chemin.replace( /\.md$/i, '' ).normalize();
 		const notes = await this.passages();
-		return notes.find( ( n ) => n.document.normalize() === cible ) ?? notes.find( ( n ) => n.document.normalize() === cible.split( '/' ).at( -1 ) );
+		const dedans = this.dansTexte( cible, true );
+		return notes.find( ( n ) => n.document.normalize() === cible ) ?? notes.find( ( n ) => dedans && n.document.includes( '/' ) && this.dansTexte( n.document, true ) === dedans ) ?? notes.find( ( n ) => n.document.normalize() === cible.split( '/' ).at( -1 ) );
 	}
 
 	/**
@@ -611,6 +683,97 @@ export class Projet {
 			dossier = await dossier.getDirectoryHandle( partie );
 		}
 		return ( await dossier.getFileHandle( nom ) ).getFile();
+	}
+
+	/**
+	 * Retrouve les endroits où ce texte se trouvait avant, d’après ses tableaux blancs et ses liens.
+	 *
+	 * @param {Function} existe Dit si un dossier existe, depuis la racine du coffre.
+	 * @return {Promise<{chemin: string, brut: string}[]>} Notes et tableaux du texte, pour remettreLiens.
+	 */
+	async retrouverLieux( existe ) {
+		const fichiers = await this.fichiers();
+		const connus = new Set( fichiers.map( ( f ) => f.normalize() ) );
+		const lus = await Promise.all( fichiers.filter( ( f ) => /\.(?:md|canvas)$/.test( f ) ).map( async ( chemin ) => ( { chemin, brut: await ( await this.ouvrirFichier( chemin ) ).text() } ) ) );
+		const suivi = await this.lireSuivi();
+		const poses = new Set( Object.entries( suivi?.cartes ?? {} ).filter( ( [ cle ] ) => ! cle.startsWith( 'note:/' ) ).map( ( [ , c ] ) => c.id ) );
+		const lieux = new Set();
+		const noter = ( cible, sur ) => {
+			const parties = cible.normalize().split( '/' );
+			for ( let i = 0; i < parties.length; i++ ) {
+				const fin = parties.slice( i ).join( '/' );
+				if ( connus.has( fin ) || connus.has( `${ fin }.md` ) ) {
+					// Sans le suivi du tableau, seul un dossier du même nom fait foi : une autre nouvelle a aussi sa « Fiche du texte ».
+					if ( sur || ( i ? parties[ i - 1 ] === this.dossier.name.normalize() : parties.length > 1 ) ) {
+						lieux.add( parties.slice( 0, i ).join( '/' ) );
+					}
+					return;
+				}
+			}
+		};
+		for ( const { chemin, brut } of lus ) {
+			if ( chemin.endsWith( '.canvas' ) ) {
+				for ( const n of cartesDe( brut ) ) {
+					noter( n.file, poses.has( n.id ) );
+				}
+			} else {
+				brut.replace( LIEN_CHEMIN, ( tout, debut, cible ) => noter( cible ) );
+				brut.replace( MODELE_LONGFORM, ( tout, debut, cible ) => noter( cible ) );
+			}
+		}
+		lieux.delete( this.lieuCoffre.normalize() );
+		// Un endroit qui existe encore garde ses liens : ce texte en est une copie.
+		const partis = await Promise.all( [ ...lieux ].map( async ( l ) => await existe( l || 'Dossier' ) || ( ! l && await existe( 'Sources' ) ) ? null : l ) );
+		this.anciensLieux = partis.filter( ( l ) => l !== null ).sort( ( a, b ) => b.length - a.length );
+		return lus;
+	}
+
+	/**
+	 * Remet à l’endroit actuel du texte les liens et les cartes qui nomment un ancien endroit. Obsidian les retrouve alors.
+	 *
+	 * @param {{chemin: string, brut: string}[]} lus Résultat de retrouverLieux.
+	 * @return {Promise<number>} Nombre de fichiers corrigés.
+	 */
+	async remettreLiens( lus ) {
+		const connus = new Set( lus.map( ( l ) => l.chemin.normalize() ).concat( ( await this.fichiers() ).map( ( f ) => f.normalize() ) ) );
+		const ici = ( cible ) => {
+			const dedans = this.dansTexte( cible, true );
+			return dedans !== null && ( connus.has( dedans ) || connus.has( `${ dedans }.md` ) ) ? this.dansCoffre( dedans ) : cible;
+		};
+		let corriges = 0;
+		for ( const { chemin, brut } of this.anciensLieux.length ? lus : [] ) {
+			let nouveau;
+			if ( chemin.endsWith( '.canvas' ) ) {
+				// Le texte du fichier reste tel quel, chemins mis à part.
+				const cibles = new Set( cartesDe( brut ).map( ( n ) => n.file ) );
+				nouveau = brut.replace( /("file"\s*:\s*)("(?:[^"\\]|\\.)*")/g, ( tout, debut, v ) => {
+					const cible = JSON.parse( v );
+					return cibles.has( cible ) && ici( cible ) !== cible ? debut + JSON.stringify( ici( cible ) ) : tout;
+				} );
+			} else {
+				const remettre = ( tout, debut, cible ) => debut + ici( cible );
+				nouveau = brut.replace( LIEN_CHEMIN, remettre ).replace( MODELE_LONGFORM, remettre );
+			}
+			if ( nouveau === brut ) {
+				continue;
+			}
+			const nom = [ ...this.notes, ...this.fiches, ...this.scenes ].map( ( n ) => n.nom ).find( ( n ) => this.cheminScene( n ) === chemin );
+			if ( nom ) {
+				await this.enregistrer( nom, nouveau );
+			} else if ( ! chemin.includes( '/' ) && chemin.endsWith( '.canvas' ) ) {
+				await this.enregistrerMur( chemin, brut, nouveau );
+			} else {
+				const parties = chemin.split( '/' );
+				const fichier = parties.pop();
+				let dossier = this.dossier;
+				for ( const partie of parties ) {
+					dossier = await dossier.getDirectoryHandle( partie );
+				}
+				await ecrire( dossier, fichier, nouveau );
+			}
+			corriges++;
+		}
+		return corriges;
 	}
 
 	murs() {
@@ -946,7 +1109,8 @@ export class Projet {
 		return Promise.all( [].concat( note.p[ cle ] || [] ).map( async ( lien ) => {
 			const cible = lien.replace( /^\[\[|\]\]$/g, '' ).split( /[|#]/ )[ 0 ].trim();
 			const titre = cible.split( '/' ).at( -1 ).replace( /\.md$/i, '' );
-			const local = ! cible.includes( '/' ) && noms.find( ( n ) => n.normalize() === `${ titre }.md`.normalize() );
+			const dedans = this.dansTexte( cible, true );
+			const local = ( ! cible.includes( '/' ) || dedans === `Dossier/${ titre }`.normalize() ) && noms.find( ( n ) => n.normalize() === `${ titre }.md`.normalize() );
 			const { chemin, contenu = '' } = local
 				? { chemin: this.dansCoffre( `Dossier/${ local }` ), contenu: await lire( dossier, local ) }
 				: await this.lireAilleurs( cible );
@@ -957,10 +1121,25 @@ export class Projet {
 
 	/**
 	 * Rend le chemin d’une note du coffre depuis le dossier de ce texte, ou nul si elle est ailleurs.
+	 *
+	 * @param {string}  chemin  Chemin depuis la racine du coffre.
+	 * @param {boolean} anciens Accepte aussi les endroits où ce texte se trouvait avant.
 	 */
-	dansTexte( chemin ) {
-		const debut = this.lieuCoffre && `${ this.lieuCoffre }/`;
-		return chemin.normalize().startsWith( debut.normalize() ) ? chemin.normalize().slice( debut.normalize().length ) : null;
+	dansTexte( chemin, anciens = false ) {
+		const cible = chemin.normalize();
+		for ( const lieu of [ this.lieuCoffre, ...( anciens ? this.anciensLieux : [] ) ] ) {
+			const debut = lieu && `${ lieu }/`.normalize();
+			if ( cible.startsWith( debut ) ) {
+				return cible.slice( debut.length );
+			}
+		}
+		return null;
+	}
+
+	/* Un chemin qui nomme un ancien endroit de ce texte, ramené à l’endroit actuel. */
+	actuel( chemin ) {
+		const dedans = this.dansTexte( chemin, true );
+		return dedans === null ? chemin : this.dansCoffre( dedans );
 	}
 
 	/* Le chemin, depuis la racine du coffre, d’un fichier de ce texte. */

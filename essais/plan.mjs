@@ -5,7 +5,7 @@ import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 const O = `${ process.env.ATELIER }/Outil d'écriture`;
-const T = `${ O }/La lampe`;
+const T = `${ O }/la-lampe`;
 const NOMS = [ 'La cave', 'La mèche', 'Le palier', 'Le grenier', 'La voisine' ];
 const brut = async ( nom ) => ( await lire( `${ T }/Scènes/${ nom }.md` ) ).toString();
 const propre = async ( nom, cle ) => ( await brut( nom ) ).match( new RegExp( `^${ cle }:[ \\t]*(.*(?:\\n {2}- .*)*)$`, 'm' ) )?.[ 1 ].trim();
@@ -173,7 +173,7 @@ await page.waitForFunction( () => document.querySelector( '#jour' ).textContent.
 await page.click( '#changer-texte' );
 await page.click( '#dx-accueil' );
 await nouveau( 'Le bac', '#dt-roman' );
-const R = `${ O }/Le bac/Scènes`;
+const R = `${ O }/le-bac/Scènes`;
 for ( const nom of [ 'Le port', 'La digue' ] ) {
 	await scene( nom );
 }

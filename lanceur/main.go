@@ -91,6 +91,18 @@ func lancer(depart, fichierReglages string, port int, sansNavigateur bool) error
 		s.dernier = s.ajouter(r.Dernier)
 	}
 
+	// Sans coffre ni dossier choisi, l’outil range les textes chez lui. Avec un coffre, la page demande où.
+	if maison := dossierMaison(); s.atelier == "" && maison != "" {
+		if depart == "" && s.dernier == "" && len(coffresObsidian()) == 0 {
+			if err := os.MkdirAll(maison, 0o755); err != nil {
+				fmt.Println("Le dossier", maison, "n’a pas été créé :", err)
+			}
+		}
+		if estDossier(maison) {
+			s.maison = s.ajouter(maison)
+		}
+	}
+
 	serveur := &http.Server{Handler: s, ReadHeaderTimeout: 10 * time.Second}
 	fin := make(chan error, len(ecoutes)+1)
 	s.arreter = func() {

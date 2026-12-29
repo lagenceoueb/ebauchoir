@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { ecrire, erreurs, fermer, lire, lister, page, photo, sauve } from './page.mjs';
 
-const T = `${ process.env.ATELIER }/Outil d'écriture/Le chat`;
+const T = `${ process.env.ATELIER }/Outil d'écriture/le-chat`;
 const texteDe = async ( c ) => ( await lire( c ) ).toString();
 const attendre = async ( test, quoi ) => {
 	for ( let i = 0; i < 60; i++ ) {

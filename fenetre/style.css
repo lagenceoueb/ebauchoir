@@ -145,7 +145,9 @@ hgroup p { margin-top: .25rem; font-style: italic; }
 #maj a { color: var(--accent); }
 #maj[hidden] { display: none; }
 header { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; justify-content: space-between; align-items: center; padding: .625rem 1.25rem; border-bottom: 1px solid var(--filet); }
-#alerte { padding: .5rem 1.25rem; }
+#alerte, #atelier > .synchro-etat { padding: .5rem 1.25rem; }
+#atelier > .synchro-etat { margin: 0; }
+#atelier > .synchro-etat:empty { display: none; }
 .corps { display: flex; flex: 1; min-height: 0; }
 .colonnes { display: flex; flex: 1; min-width: 0; min-height: 0; }
 #plan, #reperes { flex: 0 0 17.5rem; padding: 1.25rem; overflow-y: auto; }

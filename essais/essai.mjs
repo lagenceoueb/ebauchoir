@@ -4,7 +4,7 @@ import { readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { choisirTexte, copie, erreurs, fermer, lire, lister, page, photo, sauve } from './page.mjs';
 
-const T = `${ process.env.ATELIER }/Outil d'écriture/La haie`;
+const T = `${ process.env.ATELIER }/Outil d'écriture/la-haie`;
 const mur = async () => {
 	const nom = readdirSync( join( copie, T ) ).find( ( n ) => n.endsWith( '.canvas' ) );
 	return nom ? JSON.parse( ( await lire( `${ T }/${ nom }` ) ).toString() ) : { nodes: [], edges: [] };

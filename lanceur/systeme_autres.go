@@ -5,9 +5,12 @@ package main
 import (
 	"errors"
 	"os"
+	"os/exec"
 )
 
 func estCache(string) bool { return false }
+
+func sansFenetre(*exec.Cmd) {}
 
 // Le terminal affiche déjà le message.
 func avertir(string) {}

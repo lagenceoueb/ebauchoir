@@ -33,6 +33,12 @@ func lancerInstalleur(chemin string) error {
 	return exec.Command(chemin, "/S", "/MAJ").Start()
 }
 
+// Sans cela, chaque commande Git ouvrirait une fenêtre noire.
+func sansFenetre(c *exec.Cmd) {
+	const sansConsole = 0x08000000
+	c.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: sansConsole}
+}
+
 func disques() []string {
 	liste := []string{}
 	for lettre := 'C'; lettre <= 'Z'; lettre++ {
