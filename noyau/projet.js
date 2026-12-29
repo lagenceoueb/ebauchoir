@@ -4,10 +4,11 @@
  * Les dossiers sont des FileSystemDirectoryHandle, ou tout objet qui a les mêmes méthodes.
  */
 import { changerListe, changerPropriete, decouper, proprietes, remplacerCorps } from './lire.js';
-import { SCENE_DE_ROMAN, SECTION_D_ESSAI, TRAMES } from './trames.js';
+import { SCENE_D_ANIMATION, SCENE_DE_ROMAN, SECTION_D_ESSAI, TRAMES } from './trames.js';
 import { compterChamps, ecrireFiche, lireFiche, repondre } from './fiche.js';
 import { comparerChapitres, lireChapitre, nommerChapitre, regrouper } from './roman.js';
 import { citations } from './essai.js';
+import { estScript, lireEcrans } from './animation.js';
 import { ecrirePassage, lirePassages, memePassage, remplacerPassage } from './passages.js';
 
 export class Conflit extends Error {}
@@ -15,9 +16,9 @@ export class Conflit extends Error {}
 const ARTICLE = 'Article.md';
 /* Le tableau blanc s’est appelé « mur » : un suivi à l’ancien nom reste en service. */
 const SUIVIS = [ 'Suivi du tableau blanc.json', 'Suivi du mur.json' ];
-/* Les fiches d’un récit, puis celles d’un article de fond : dossier, modèle, trame. Une nouvelle a ses propres trames. */
-const FICHES = { Personnages: [ 'Personnage.md', 'personnage' ], Lieux: [ 'Lieu.md', 'lieu' ], Recherches: [ 'Recherche.md', 'recherche' ] };
-const GENRES = { recit: [ 'Personnages', 'Lieux' ], fond: [ 'Recherches' ] };
+/* Les fiches d’un récit, d’un article de fond, d’une animation : dossier, modèle, trame. Une nouvelle et une animation ont leurs propres trames. */
+const FICHES = { Personnages: [ 'Personnage.md', 'personnage' ], Lieux: [ 'Lieu.md', 'lieu' ], Recherches: [ 'Recherche.md', 'recherche' ], Dessins: [ 'Dessin.md', 'dessin' ] };
+const GENRES = { recit: [ 'Personnages', 'Lieux' ], fond: [ 'Recherches' ], animation: [ 'Personnages', 'Lieux', 'Dessins' ] };
 
 /* Un nom de fichier court : un titre de livre ancien peut faire trois lignes. */
 const raccourcir = ( t ) => t.length > 90 ? t.slice( 0, 90 ).replace( /\s+\S*$/, '' ).replace( /[\s,;.]+$/, '' ) : t;
@@ -110,8 +111,8 @@ export async function trouverTextes( racine, outil ) {
 	return [ ...( propre ? await chercher( propre, `${ outil }/`, true ) : [] ), ...await chercher( racine, '', false ) ];
 }
 
-const MODELES = { nouvelle: 'Nouvelle à copier', article: 'Article à copier', fond: 'Article de fond à copier', roman: 'Roman à copier', essai: 'Essai à copier' };
-const DOSSIERS = { nouvelle: [ 'Scènes', ...GENRES.recit ], roman: [ 'Scènes', ...GENRES.recit ], essai: [ 'Sections', 'Sources' ], article: [], fond: [ ...GENRES.fond, 'Sources' ] };
+const MODELES = { nouvelle: 'Nouvelle à copier', article: 'Article à copier', fond: 'Article de fond à copier', roman: 'Roman à copier', essai: 'Essai à copier', animation: 'Animation à copier' };
+const DOSSIERS = { nouvelle: [ 'Scènes', ...GENRES.recit ], roman: [ 'Scènes', ...GENRES.recit ], essai: [ 'Sections', 'Sources' ], article: [], fond: [ ...GENRES.fond, 'Sources' ], animation: [ 'Scènes', ...GENRES.animation, 'Dossier' ] };
 
 /**
  * Rend le modèle d’un format dans l’atelier, ou null.
@@ -126,7 +127,7 @@ export async function modele( racine, format = 'nouvelle' ) {
  *
  * @param {FileSystemDirectoryHandle} racine Dossier ouvert.
  * @param {string}                    outil  Sous-dossier où ranger le texte, ou vide.
- * @param {string}                    format « nouvelle », « roman », « essai », « article » ou « fond » (article de fond).
+ * @param {string}                    format « nouvelle », « roman », « essai », « article », « fond » (article de fond) ou « animation ».
  * @param {string}                    titre  Titre saisi.
  * @param {string}                    coffre Chemin du dossier ouvert depuis la racine du coffre.
  * @return {Promise<{dossier: FileSystemDirectoryHandle, chemin: string}>} Texte créé.
@@ -165,8 +166,8 @@ export async function creerTexte( racine, outil, format, titre, coffre ) {
 		await copier( aCopier, dossier, false );
 	} else {
 		await ecrire( dossier, 'Fiche du texte.md', remplir( TRAMES[ format ], valeurs ) );
-		if ( format === 'nouvelle' ) {
-			await ecrire( dossier, 'Continuité.md', remplir( TRAMES.continuite, { ...valeurs, date } ) );
+		if ( [ 'nouvelle', 'animation' ].includes( format ) ) {
+			await ecrire( dossier, 'Continuité.md', remplir( TRAMES.continuite.replace( 'par nouvelle', `par ${ format }` ), { ...valeurs, date } ) );
 		}
 	}
 	for ( const nom of DOSSIERS[ format ] ) {
@@ -190,7 +191,7 @@ export class Projet {
 		this.scenes = [];
 		// Les notes à remplir : la fiche, la continuité. Leur nom commence par « / ».
 		this.notes = [];
-		// Les personnages et les lieux d’un récit, les recherches d’un article de fond : « /Personnages/Nom.md ».
+		// Les personnages et les lieux d’un récit, les recherches d’un article de fond, les dessins d’une animation : « /Personnages/Nom.md ».
 		this.fiches = [];
 		this.dossiersFiches = {};
 		this.copiees = new Set();
@@ -225,13 +226,14 @@ export class Projet {
 		const forme = String( fiche?.p.forme ?? '' ).trim().toLowerCase();
 		this.recit = ! this.article && ! this.essai;
 		this.roman = this.recit && forme === 'roman';
+		this.animation = this.recit && forme === 'animation';
 		this.fond = this.article && forme === 'article de fond';
 		// Leurs citations sont des notes de bas de page, suivies d’une bibliographie.
 		this.avecNotes = this.essai || this.fond;
 		this.parChapitres = this.roman || this.essai;
 		this.avecSources = this.article || this.essai;
 		this.fiches = [];
-		for ( const genre of this.recit ? GENRES.recit : this.fond ? GENRES.fond : [] ) {
+		for ( const genre of this.animation ? GENRES.animation : this.recit ? GENRES.recit : this.fond ? GENRES.fond : [] ) {
 			const dossier = this.dossiersFiches[ genre ] = await sousDossier( this.dossier, genre );
 			this.fiches.push( ...await Promise.all( ( await lister( dossier ) ).map( async ( nom ) => this.note( `/${ genre }/${ nom }`, await lire( dossier, nom ) ) ) ) );
 		}
@@ -250,7 +252,7 @@ export class Projet {
 	 * Donne au texte une fiche à remplir, ou ajoute la trame à une fiche sans rubrique. Rend son nom.
 	 */
 	async completerFiche() {
-		const trame = TRAMES[ this.fond ? 'fond' : this.article ? 'article' : this.essai ? 'essai' : this.roman ? 'roman' : 'nouvelle' ];
+		const trame = TRAMES[ this.fond ? 'fond' : this.article ? 'article' : this.essai ? 'essai' : this.roman ? 'roman' : this.animation ? 'animation' : 'nouvelle' ];
 		if ( this.nomFiche ) {
 			await this.enregistrerCorps( this.nomFiche, `${ this.trouver( this.nomFiche ).corps.trimEnd() }\n\n${ decouper( trame ).corps }`.trimStart() );
 			return this.nomFiche;
@@ -260,6 +262,17 @@ export class Projet {
 		this.nomFiche = `/${ nom }`;
 		this.notes.unshift( this.note( this.nomFiche, await lire( this.dossier, nom ) ) );
 		return this.nomFiche;
+	}
+
+	/**
+	 * Ajoute le tableau du script à une scène d’animation qui n’en a pas.
+	 */
+	async completerScript( nom ) {
+		const { corps } = this.trouver( nom );
+		if ( ! lireFiche( corps ).some( estScript ) ) {
+			await this.enregistrerCorps( nom, `${ corps.trimEnd() }\n\n${ decouper( SCENE_D_ANIMATION ).corps }`.trimStart() );
+		}
+		return nom;
 	}
 
 	/* Une note se range à la racine du texte ou dans le dossier de son genre, une scène dans le sien. */
@@ -637,7 +650,11 @@ export class Projet {
 	 */
 	async faits() {
 		const dossier = await sousDossier( this.dossier, 'Dossier' );
-		return Promise.all( ( await lister( dossier ) ).map( async ( nom ) => ( { chemin: this.dansCoffre( `Dossier/${ nom }` ), etat: proprietes( await lire( dossier, nom ) ).etat } ) ) );
+		return Promise.all( ( await lister( dossier ) ).map( async ( nom ) => {
+			const brut = await lire( dossier, nom );
+			const { etat, lien } = proprietes( brut );
+			return { chemin: this.dansCoffre( `Dossier/${ nom }` ), titre: nom.replace( /\.md$/, '' ), etat, lien: typeof lien === 'string' ? lien : '', source: decouper( brut ).corps.match( /^Source[ \u00A0]*:[ \t]*(.*)$/m )?.[ 1 ].trim() ?? '' };
+		} ) );
 	}
 
 	lireMur( nom ) {
@@ -689,7 +706,16 @@ export class Projet {
 	}
 
 	enregistrerCorps( nom, corps ) {
-		return this.enregistrer( nom, remplacerCorps( this.trouver( nom ).brut, corps ) );
+		let brut = remplacerCorps( this.trouver( nom ).brut, corps );
+		if ( this.animation && ! nom.startsWith( '/' ) ) {
+			// Le tableau « Suivi » d’Obsidian ne lit que l’en-tête : la durée de la scène y suit ses écrans, une fois qu’ils en ont tous une.
+			const ecrans = lireEcrans( lireFiche( corps ) );
+			const total = Math.round( ecrans.reduce( ( t, e ) => t + e.secondes, 0 ) * 10 ) / 10;
+			if ( ecrans.length && ecrans.every( ( e ) => e.secondes ) && String( proprietes( brut ).duree ?? '' ) !== String( total ) ) {
+				brut = changerPropriete( brut, 'duree', String( total ) );
+			}
+		}
+		return this.enregistrer( nom, brut );
 	}
 
 	changer( nom, cle, v ) {
@@ -809,19 +835,24 @@ export class Projet {
 	}
 
 	/**
-	 * Crée la fiche d’un personnage, d’un lieu ou d’une recherche.
+	 * Crée la fiche d’un personnage, d’un lieu, d’une recherche ou d’un dessin.
 	 *
-	 * @param {string} genre « Personnages », « Lieux » ou « Recherches ».
+	 * @param {string} genre « Personnages », « Lieux », « Recherches » ou « Dessins ».
 	 * @param {string} titre Nom.
+	 * @param {string} scene Pour un dessin : la scène à laquelle il se rattache, ou vide.
 	 * @return {Promise<string>} Nom de la note.
 	 */
-	async creerFiche( genre, titre ) {
+	async creerFiche( genre, titre, scene = '' ) {
 		const base = raccourcir( nomSur( titre ) ).replace( /^\.+/, '' );
 		if ( ! base ) {
 			throw new RangeError( 'titre' );
 		}
 		const [ modeleFiche, trame ] = FICHES[ genre ];
-		const brut = await this.remplirModele( modeleFiche, titre.trim() ) ?? TRAMES[ this.recit && ! this.roman ? `${ trame }_de_nouvelle` : trame ].replaceAll( '{{title}}', () => titre.trim() );
+		const propre = TRAMES[ this.animation ? `${ trame }_d_animation` : this.recit && ! this.roman ? `${ trame }_de_nouvelle` : trame ] ?? TRAMES[ trame ];
+		let brut = await this.remplirModele( modeleFiche, titre.trim() ) ?? propre.replaceAll( '{{title}}', () => titre.trim() );
+		if ( scene ) {
+			brut = changerPropriete( brut, 'scene', JSON.stringify( this.lienScene( scene ) ) );
+		}
 		const dossier = this.dossiersFiches[ genre ] = await sousDossier( this.dossier, genre, true );
 		const nom = await nomLibre( dossier, base, '.md' );
 		await ecrire( dossier, nom, brut );
@@ -834,6 +865,16 @@ export class Projet {
 	/* Les noms des sources rattachées à une recherche. */
 	sourcesDe( recherche ) {
 		return [].concat( recherche.p.sources || [] ).map( ( l ) => l.replace( /^\[\[|\]\]$/g, '' ).split( /[|#]/ )[ 0 ].split( '/' ).at( -1 ).replace( /\.md$/i, '' ).trim().normalize() );
+	}
+
+	/* Le lien d’un dessin vers sa scène, et l’inverse. */
+	lienScene( nom ) {
+		return `[[${ nom.replace( /\.md$/, '' ) }]]`;
+	}
+
+	dessinsDe( scene ) {
+		const cible = scene.nom.replace( /\.md$/, '' ).normalize();
+		return this.fichesDe( 'Dessins' ).filter( ( d ) => [].concat( d.p.scene || [] ).some( ( l ) => String( l ).replace( /^\[\[|\]\]$/g, '' ).split( /[|#]/ )[ 0 ].split( '/' ).at( -1 ).trim().normalize() === cible ) );
 	}
 
 	/* Les fiches d’un genre. */
@@ -867,7 +908,7 @@ export class Projet {
 		if ( ! base ) {
 			throw new RangeError( 'titre' );
 		}
-		let brut = await this.remplirModele( this.essai ? 'Section.md' : 'Scène.md', titre ) ?? ( this.essai ? SECTION_D_ESSAI : this.roman ? SCENE_DE_ROMAN : `---\ntype: scène\ntexte: ${ JSON.stringify( this.titre ) }\nordre:\netat: À écrire\npersonnages: []\nlieu:\n---\n` );
+		let brut = await this.remplirModele( this.essai ? 'Section.md' : 'Scène.md', titre ) ?? ( this.essai ? SECTION_D_ESSAI : this.roman ? SCENE_DE_ROMAN : this.animation ? SCENE_D_ANIMATION.replaceAll( '{{texte}}', () => this.titre.replace( /(["\\])/g, '\\$1' ) ) : `---\ntype: scène\ntexte: ${ JSON.stringify( this.titre ) }\nordre:\netat: À écrire\npersonnages: []\nlieu:\n---\n` );
 		const nom = await nomLibre( this.dossierScenes, base, '.md' );
 		let { placees } = this;
 		if ( this.parChapitres ) {

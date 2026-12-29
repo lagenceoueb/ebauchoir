@@ -117,6 +117,7 @@ export function situer( chemin, fichiers ) {
 const ETATS_FAIT = { sourcé: '5', 'à vérifier': '3', 'à trancher': '1' };
 const EFFETS = { appuie: '4', nuance: '3', contredit: '1' };
 const TEINTES_RECHERCHE = { répondue: '4', 'en cours': '3', 'sans réponse': '1' };
+const TEINTES_DESSIN = { existe: '4', dessiné: '4', assemblé: '5', 'à dessiner': '3' };
 const couleurDe = ( table, v ) => table[ String( v || '' ).trim().toLowerCase() ];
 
 /**
@@ -182,7 +183,7 @@ export async function recenser( projet ) {
 			}
 		}
 	} else {
-		texte( 'titre', `# ${ projet.titre }\n\n${ projet.essai ? 'Vert : l’idée d’une section. Rouge : à trancher. Sources : vert, elle appuie ; jaune, elle nuance ; rouge, elle contredit.' : `${ projet.roman ? 'Vert, orange et violet' : 'Vert et orange' } : les fils. Rouge : à trancher. Bleu : fait sourcé. Jaune : à vérifier.` }`, undefined, { width: 600, height: 150, dy: -260 } );
+		texte( 'titre', `# ${ projet.titre }\n\n${ projet.essai ? 'Vert : l’idée d’une section. Rouge : à trancher. Sources : vert, elle appuie ; jaune, elle nuance ; rouge, elle contredit.' : `${ projet.roman ? 'Vert, orange et violet' : 'Vert et orange' } : les fils. Rouge : à trancher. Bleu : fait sourcé. Jaune : à vérifier.${ projet.animation ? ' Dessins : jaune, à dessiner ; vert, prêt ; bleu, assemblé.' : '' }` }`, undefined, { width: 600, height: 150, dy: -260 } );
 		const { roman, essai } = projet;
 		const chapitres = new Map( projet.parChapitres ? projet.chapitres.filter( ( c ) => c.valeur ).map( ( c ) => [ c.cle, c ] ) : [] );
 		const fils = essai ? [ [ 'a_trancher', 'À trancher', '1', -180 ], [ 'idee', 'Idée', '4', 170 ] ] : [ [ 'a_trancher', 'À trancher', '1', -180 ], [ 'fil_1', 'Fil 1', '4', 170 ], [ 'fil_2', 'Fil 2', '2', 320 ], ...( roman ? [ [ 'fil_3', 'Fil 3', '6', 470 ] ] : [] ) ];
@@ -241,7 +242,20 @@ export async function recenser( projet ) {
 				lier( cle, c, { color } );
 			}
 		}
-		for ( const f of projet.fiches ) {
+		// Un dessin se pose sous la scène qui s’en sert.
+		const dessines = new Set();
+		for ( const s of projet.animation ? projet.scenes : [] ) {
+			for ( const d of projet.dessinsDe( s ).filter( ( x ) => ! dessines.has( x ) ) ) {
+				const cle = `dessin:${ d.nom.slice( 1 ) }`.normalize();
+				dessines.add( d );
+				fichier( cle, d.nom.slice( 1 ), couleurDe( TEINTES_DESSIN, d.p.etat ), { height: 160, pres: `scene:${ s.nom.normalize() }`, dy: bas + 140 } );
+				lier( cle, `scene:${ s.nom.normalize() }`, { toEnd: 'none' } );
+			}
+		}
+		for ( const d of projet.fichesDe( 'Dessins' ).filter( ( x ) => ! dessines.has( x ) ) ) {
+			fichier( `dessin:${ d.nom.slice( 1 ) }`.normalize(), d.nom.slice( 1 ), couleurDe( TEINTES_DESSIN, d.p.etat ), { ...duTexte, height: 160 } );
+		}
+		for ( const f of projet.fiches.filter( ( x ) => ! x.nom.startsWith( '/Dessins/' ) ) ) {
 			note( { chemin: projet.dansCoffre( f.nom.slice( 1 ) ) }, duTexte );
 		}
 		for ( const d of await projet.faits() ) {

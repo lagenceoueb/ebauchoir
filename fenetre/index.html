@@ -19,7 +19,7 @@
 		<button type="button" class="chercher-maj">Rechercher une mise à jour</button>
 		<img class="dessin" src="dessins/crayon.svg" alt="" width="63" height="88">
 	</div>
-	<p>Logiciel d’écriture polyvalent : nouvelles, articles, romans, essais. Documentation et tableau blanc inclus. Compatible Markdown, options de synchronisation avec Obsidian, Quillpad et QuillNotePad.</p>
+	<p>Logiciel d’écriture polyvalent : nouvelles, articles, romans, essais, animations. Documentation et tableau blanc inclus. Compatible Markdown, options de synchronisation avec Obsidian, Quillpad et QuillNotePad.</p>
 	<p class="version aide"></p>
 	<p>Ce logiciel ouvre un dossier de l’atelier et enregistre vos textes dans leurs fichiers Markdown. Rien de vos textes ne part sur Internet, sauf les mots que vous cherchez sur un autre site. À l’accueil, ou quand vous le demandez, le logiciel cherche sur GitHub si une nouvelle version est sortie.</p>
 	<p class="actions">
@@ -79,7 +79,7 @@
 		<p>Pour déplacer une scène, choisissez son rang au-dessus du texte, ou glissez-la dans le plan avec la souris. Un trait montre où elle arrive. La touche Échap annule. Dans un roman ou un essai, le rang compte à partir du début du chapitre, et vous pouvez glisser la scène dans un autre chapitre.</p>
 		<p>En haut de la fiche du texte, « Objectif » reçoit un nombre de signes, espaces comprises. Une barre montre alors ce qui est écrit. En dessous, « Aujourd’hui » compte les signes de la journée depuis la première ouverture du texte. Ce compte baisse quand vous coupez, et il reste sur cet ordinateur.</p>
 		<h3>Les personnages et les lieux</h3>
-		<p>Dans une nouvelle ou un roman, créez leurs fiches sous le plan. À droite de la scène, choisissez qui est là et où elle se passe. Chaque fiche a sa carte sur le tableau blanc.</p>
+		<p>Dans une nouvelle, un roman ou une animation, créez leurs fiches sous le plan. À droite de la scène, choisissez qui est là et où elle se passe. Chaque fiche a sa carte sur le tableau blanc.</p>
 		<h3>La documentation</h3>
 		<p>Le bouton « Documentation » cherche dans toutes les notes du coffre et les affiche à côté du texte. « Rattacher à ce texte » garde la note sous la main, « Rattacher à cette scène » la montre avec cette scène. L’outil enregistre un lien : la note reste à sa place, et vous la corrigez dans Obsidian.</p>
 		<p>S’il manque quelque chose, « Chercher hors du coffre » lance les mêmes mots sur les sites que vous cochez. Cochez les résultats utiles : chacun devient une note, « à vérifier » tant que vous ne l’avez pas lue. Pour les sites ouverts dans un onglet, « Créer une fiche » garde le lien, un extrait et ce que vous en retenez. Tout va dans « Dossier », à côté des scènes, ou dans « Sources » pour un article ou un essai.</p>
@@ -106,6 +106,10 @@
 		<h3>Écrire un article de fond</h3>
 		<p>Prenez ce format quand l’article demande des recherches. Sous le plan, « Créer une recherche » ouvre une fiche par question : ce que vous croyez avant de chercher, ce que vous trouvez, votre réponse. Les sources créées pendant qu’une recherche est ouverte s’y rattachent, sauf si vous décochez la case.</p>
 		<p>« Citer » place une note au curseur, avec la page si vous l’avez indiquée. « Sortir pour le blog » numérote les notes et ajoute la liste des sources. La fenêtre signale les recherches sans réponse et les sources citées que vous n’avez pas lues.</p>
+		<h3>Écrire une animation</h3>
+		<p>Une animation s’écrit par scènes, comme une nouvelle. Dans chaque scène, le script est un tableau : un écran par ligne, avec le texte à l’écran, le dessin et sa durée. Les flèches changent l’ordre des écrans. « Retirer » en enlève un et garde son texte dans « Chutes ».</p>
+		<p>L’outil additionne les durées. Écrivez « Durée visée » dans la fiche du texte, par exemple « 1 min 30 s » : une barre montre où vous en êtes. Sous le script, une ligne signale un écran sans durée ou de plus de douze mots.</p>
+		<p>« Créer un dessin », sous le plan, ouvre une fiche par dessin et la rattache à la scène ouverte. Son état va de « À dessiner » à « Assemblé ». « Sortir pour YouTube » prépare la liste des faits sourcés et la transcription.</p>
 		<h3>Écrire pour le tapuscrit</h3>
 		<p>Chaque ligne non vide devient un paragraphe. Un tiret en début de ligne ouvre une réplique. Une ligne *** sépare deux passages. Les commentaires entre %% ne sortent pas.</p>
 		<h3>Ne rien perdre</h3>
@@ -129,6 +133,7 @@
 			<button type="button" id="plein-ecran" aria-pressed="false">Plein écran</button>
 			<button type="button" id="voir-guide">Mode d’emploi</button>
 			<button type="button" id="publier" class="article-seul principal" hidden>Sortir pour le blog...</button>
+			<button type="button" id="sortir-video" class="animation-seule principal" hidden>Sortir pour YouTube...</button>
 			<button type="button" id="exporter" class="principal">Exporter le tapuscrit...</button>
 		</div>
 	</header>
@@ -154,6 +159,12 @@
 				<h2>Lieux</h2>
 				<ul id="lieux-liste"></ul>
 				<button type="button" id="nouveau-lieu">Créer un lieu...</button>
+			</div>
+			<div class="animation-seule fiches" hidden>
+				<h2>Dessins</h2>
+				<p id="dessins-bilan" class="aide"></p>
+				<ul id="dessins-liste"></ul>
+				<button type="button" id="nouveau-dessin">Créer un dessin...</button>
 			</div>
 			<div class="fond-seul fiches" hidden>
 				<h2>Recherches</h2>
@@ -200,6 +211,7 @@
 					<progress id="objectif-barre" max="100" value="0" aria-labelledby="objectif-texte"></progress>
 					<p id="jour"></p>
 				</div>
+				<p id="ecrans" class="aide" role="status" hidden></p>
 				<div class="pied">
 					<p id="comptes"></p>
 					<p id="enregistrement"></p>
@@ -340,6 +352,20 @@
 	</form>
 </dialog>
 
+<dialog id="dialogue-youtube" class="large" aria-labelledby="dy-titre">
+	<form method="dialog">
+		<h2 id="dy-titre">Sortir l’animation pour YouTube</h2>
+		<p>Les faits sourcés de « Dossier » vont dans la description de la vidéo. La transcription donne, pour chaque écran, le texte affiché et le dessin. Rien n’est publié.</p>
+		<div class="bilan">
+			<p id="dy-bilan"></p>
+			<ul id="dy-remarques"></ul>
+		</div>
+		<p id="dy-resultat" role="status"></p>
+		<p id="dy-erreur" class="erreur" role="alert"></p>
+		<p class="actions"><button type="button" class="annuler">Fermer</button> <button type="button" id="dy-faits">Copier les faits</button> <button type="button" id="dy-transcription">Copier la transcription</button> <button type="submit" id="dy-enregistrer" class="principal">Enregistrer en Markdown</button></p>
+	</form>
+</dialog>
+
 <dialog id="dialogue-dossier" aria-labelledby="dd-titre">
 	<form method="dialog">
 		<h2 id="dd-titre">Ouvrir un dossier</h2>
@@ -378,6 +404,7 @@
 			<p><input type="radio" name="format" id="dt-essai" value="essai"> <label for="dt-essai">Essai, par chapitres, avec ses sources</label></p>
 			<p><input type="radio" name="format" id="dt-article" value="article"> <label for="dt-article">Article, avec ses sources</label></p>
 			<p><input type="radio" name="format" id="dt-fond" value="fond"> <label for="dt-fond">Article de fond, avec ses recherches, ses sources et ses notes</label></p>
+			<p><input type="radio" name="format" id="dt-animation" value="animation"> <label for="dt-animation">Animation, écran par écran, avec ses dessins</label></p>
 		</fieldset>
 		<p><label for="dt-nom">Titre</label> <input id="dt-nom" type="text" autocomplete="off" aria-describedby="dt-lieu dt-erreur"></p>
 		<p id="dt-lieu" class="aide"></p>
@@ -411,6 +438,7 @@
 <dialog id="dialogue-fiche" aria-labelledby="df-titre">
 	<form method="dialog">
 		<h2 id="df-titre"></h2>
+		<p id="df-aide" class="aide" hidden></p>
 		<p><label for="df-nom" id="df-libelle">Nom</label> <input id="df-nom" type="text" autocomplete="off" aria-describedby="df-erreur"></p>
 		<p id="df-erreur" class="erreur" role="alert"></p>
 		<p class="actions"><button type="button" class="annuler">Annuler</button> <button type="submit" class="principal">Créer la fiche</button></p>

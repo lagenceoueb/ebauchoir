@@ -1,5 +1,14 @@
 # Journal des versions
 
+## 0.20.0, 29 décembre 2026
+
+- Nouveau format « Animation », pour une histoire dessinée, courte et sans voix. Chaque scène a son script : un tableau, un écran par ligne, avec le texte à l’écran, le dessin et la durée.
+- L’outil additionne les durées et les compare à la « Durée visée » de la fiche. Il signale un écran sans durée ou de plus de douze mots.
+- Une fiche par dessin, dans « Dessins », rattachée à sa scène. Le plan dit combien il en reste à dessiner, et chaque dessin a sa carte sur le tableau blanc.
+- Deux étapes de plus pour ce format, après « Relecture » : « Dessins » et « Assemblage ».
+- « Sortir pour YouTube » prépare la liste des faits sourcés, pour la description, et la transcription minutée. Rien n’est publié.
+- Cette version contient aussi la 0.19.0 : objectif de signes, état « Relu », rang libre et fiches de la nouvelle.
+
 ## 0.19.0, 28 décembre 2026
 
 - Objectif de signes : un nombre, en haut de la fiche du texte. Une barre montre ce qui est écrit, et « Aujourd’hui » compte les signes de la journée.

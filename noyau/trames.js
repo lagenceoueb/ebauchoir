@@ -621,7 +621,162 @@ Ce qui change, et dans quelle scène :
 
 %% Lien vers le dossier, ou « invention ». %%
 `,
+	animation: `---
+type: texte
+forme: animation
+titre: "{{texte}}"
+etape: Fin à trouver
+repos_jusqu_au:
+passage:
+---
+
+%% etape : Fin à trouver, Plan, Documentation, Premier jet, Repos, Reprise, Relecture, Dessins, Assemblage, Publié. passage, pendant la reprise : Structure, Coupes, Phrase, Passage muet. %%
+
+## L’histoire en une phrase
+
+%% Qui veut quoi, et qu’est-ce qui l’en empêche ? S’il faut deux « et », il y a deux histoires. %%
+
+À décider
+
+## La fin et le message
+
+**La dernière image** (qui est là, que fait-il) : à décider
+
+**Ce qui a changé depuis la première image** : à décider
+
+**Ce que le spectateur comprend sans que le texte le dise** : à décider
+
+## La fiche
+
+**Le concept** (l’objet, le geste ou la règle de dessin qui revient) : à décider
+
+**Ce que l’histoire perdrait si elle était écrite** : à décider
+
+**Narrateur (qui parle, ou l’image seule)** : à décider
+
+**Ce qu’il voit** : à décider
+
+**Ce qu’il ignore** : à décider
+
+**Interdits** (un mot, un nom, une explication) : à décider
+
+**Durée visée** : à décider
+
+## Le plan
+
+%% Quatre à six lignes, une par scène. Si l’histoire tient sans une scène, la retirer : ses dessins aussi étaient en trop. %%
+
+| Scène | Qui est là | Le geste | Ce qui est différent à la fin |
+| --- | --- | --- | --- |
+|  |  |  |  |
+
+## La reprise
+
+- [ ] Structure
+- [ ] Coupes
+- [ ] Phrase
+- [ ] Passage muet
+`,
+	// Les fiches d’une animation.
+	dessin: `---
+type: dessin
+personnage:
+pose:
+fichier:
+etat: À dessiner
+scene:
+---
+
+# {{title}}
+
+%% etat : Existe, À dessiner, Dessiné ou Assemblé. fichier : le nom du fichier du dessin. %%
+
+Ce que le dessin doit montrer :
+`,
+	personnage_d_animation: `---
+type: personnage
+role:
+veut:
+ignore:
+change:
+premiere_scene:
+---
+
+# {{title}}
+
+## Ce qui le fait agir
+
+Ce qu’il veut :
+
+Ce qui l’en empêche :
+
+## Ce que l’on voit
+
+%% Un ou deux traits, les mêmes sur chaque dessin. %%
+
+Un geste à lui :
+
+Un objet, un vêtement, une marque :
+
+Son visage ou sa posture quand il a peur, quand il est surpris :
+
+Les poses déjà dessinées :
+
+## Son trajet
+
+Au début :
+
+À la fin :
+
+La scène où il bascule :
+`,
+	lieu_d_animation: `---
+type: lieu
+reel_ou_invente:
+modele:
+---
+
+# {{title}}
+
+%% Deux ou trois détails suffisent dans un dessin. Noter ici de quoi choisir. %%
+
+La lumière, selon l’heure :
+
+Les détails à dessiner juste :
+
+Ce qui ne change pas :
+
+Ce qui change, et dans quelle scène :
+
+## Sources
+
+%% Lien vers le dossier, ou « invention ». %%
+`,
 };
+
+/* Une scène d’animation : son script est un tableau, un écran par ligne. */
+export const SCENE_D_ANIMATION = `---
+type: scène
+texte: "{{texte}}"
+ordre:
+duree:
+etat: À écrire
+personnages: []
+lieu:
+fil_1:
+fil_2:
+a_trancher:
+dossier: []
+---
+
+## Le script
+
+%% Un écran par ligne, un seul geste par écran. Douze mots au plus, affichés 6 à 8 secondes. Un écran muet dure moins. Le texte ne décrit pas ce que le dessin montre. %%
+
+| N° | Texte à l’écran | Dessin et mouvement | Durée |
+| --- | --- | --- | --- |
+| 1 |  |  |  |
+`;
 
 /* L’en-tête d’une scène de roman. Son texte s’écrit au centre. */
 export const SCENE_DE_ROMAN = `---

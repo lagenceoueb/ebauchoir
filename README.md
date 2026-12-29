@@ -2,9 +2,9 @@
 
 *De Croisset à Médan, un atelier pour écrire*
 
-Logiciel d’écriture polyvalent : nouvelles, articles, romans, essais. Documentation et tableau blanc inclus. Compatible Markdown, options de synchronisation avec Obsidian, Quillpad et QuillNotePad.
+Logiciel d’écriture polyvalent : nouvelles, articles, romans, essais, animations. Documentation et tableau blanc inclus. Compatible Markdown, options de synchronisation avec Obsidian, Quillpad et QuillNotePad.
 
-Une fenêtre d’écriture dans votre navigateur. Elle lit les nouvelles, les articles, les romans et les essais de l’atelier, enregistre les textes en Markdown et le tableau blanc en .canvas. Elle exporte un tapuscrit DOCX, et prépare les articles pour WordPress.
+Une fenêtre d’écriture dans votre navigateur. Elle lit les nouvelles, les articles, les romans, les essais et les animations de l’atelier, enregistre les textes en Markdown et le tableau blanc en .canvas. Elle exporte un tapuscrit DOCX, prépare les articles pour WordPress et les animations pour YouTube.
 
 ## Ce que l’on va faire
 
@@ -44,7 +44,7 @@ Le mode d’emploi s’affiche à l’ouverture. Pendant l’écriture, il reste
 
 ## Où vont les textes
 
-Dans le dossier choisi : « Outil d'écriture », puis un dossier par texte. Ce dossier reprend le modèle « Nouvelle à copier », « Roman à copier », « Essai à copier », « Article à copier » ou « Article de fond à copier », s’il se trouve dans « Modèles ». Le sous-dossier « Outil d'écriture » apparaît au premier texte créé.
+Dans le dossier choisi : « Outil d'écriture », puis un dossier par texte. Ce dossier reprend le modèle « Nouvelle à copier », « Roman à copier », « Essai à copier », « Article à copier », « Article de fond à copier » ou « Animation à copier », s’il se trouve dans « Modèles ». Le sous-dossier « Outil d'écriture » apparaît au premier texte créé.
 
 Les textes déjà présents dans l’atelier restent à leur place et figurent dans la liste. Un texte ouvert s’enregistre là où il est : essayer d’abord avec une copie de son dossier.
 
@@ -88,7 +88,7 @@ Si une scène a changé dans Obsidian pendant l’écriture, la page demande que
 
 ## Les personnages et les lieux
 
-Une nouvelle et un roman ont des fiches dans « Personnages » et « Lieux ». La scène garde un lien vers elles, dans « personnages » et « lieu ». Les dossiers se créent avec la première fiche.
+Une nouvelle, un roman et une animation ont des fiches dans « Personnages » et « Lieux ». La scène garde un lien vers elles, dans « personnages » et « lieu ». Les dossiers se créent avec la première fiche.
 
 Dans une nouvelle créée avant la version 0.19.0, « Continuité » garde ses rubriques « Personnages » et « Lieux ». Choisir alors un seul endroit pour chaque information.
 
@@ -140,6 +140,18 @@ Les sources vont dans « Sources ». La recherche garde un lien vers elles, dans
 
 « Citer » écrit une note en ligne, comme dans un essai. « Sortir pour le blog... » numérote les notes, les place à la fin avec un lien de retour, puis ajoute la liste des sources. Avant la copie, la fenêtre signale les recherches encore ouvertes, les sources citées à lire et celles qui n’ont pas d’auteur.
 
+## Écrire une animation
+
+Un texte est une animation quand sa fiche porte « forme: animation ». Il s’écrit par scènes. Le script d’une scène est un tableau Markdown, avec une colonne « Durée » : `6`, `6 s`, `6,5 s`, `1:10` ou `1 min 10 s`. Une fourchette comme « 6 à 8 s » ne se lit pas.
+
+La durée visée s’écrit dans la fiche du texte. Quand tous les écrans d’une scène ont une durée, l’outil en écrit la somme dans la propriété « duree » de la scène, en secondes : le tableau « Suivi » d’Obsidian l’additionne. Avant cela, « duree » sert d’estimation et l’outil ne la change pas.
+
+Chaque dessin est une fiche de « Dessins ». Sa propriété « scene » le relie à sa scène, « etat » vaut « Existe », « À dessiner », « Dessiné » ou « Assemblé », « fichier » donne le nom du fichier.
+
+« Sortir pour YouTube... » copie ou enregistre deux textes : les notes « Sourcé » de « Dossier », avec leur source, et la transcription. Si un écran n’a pas de durée, la transcription sort sans minutage. Ce format n’a pas de tapuscrit.
+
+Dans Obsidian, un tableau « Textes » créé avant la version 0.20.0 cache une animation à l’étape « Dessins » ou « Assemblage » : ajouter ces deux étapes sous « Relecture », dans « groupOrder ».
+
 ## La documentation
 
 Le bouton « Documentation » cherche dans toutes les notes du coffre, sans tenir compte des accents ni des majuscules. « Parcourir le coffre » suit les dossiers. La note s’affiche à côté du texte et ne s’y modifie pas : elle se corrige dans Obsidian.
@@ -182,7 +194,7 @@ Les dessins de « fenetre/dessins » sont de JmS et portent sa signature. Ils so
 
 « noyau » lit et écrit les textes, « fenetre » les affiche, « lanceur » (en Go) sert la page et touche aux fichiers. Aucune dépendance.
 
-`node construire.mjs` prépare dans « sorties » l’installateur Windows et les archives Mac et Linux. Il faut Node.js, Go, NSIS et la commande zip. L’installateur est décrit dans « installateur/ebauchoir.nsi ». `node --test essais/noyau.test.mjs` vérifie le noyau, `go test` (dans « lanceur ») la lecture des sites. Les essais de la page (« fenetre.mjs », « mur.mjs », « atelier.mjs », « article.mjs », « fiche.mjs » et « documentation.mjs », « suivi.mjs », « roman.mjs », « essai.mjs », « fond.mjs » et « luminosite.mjs », « ecran.mjs », « plan.mjs ») demandent aussi Playwright.
+`node construire.mjs` prépare dans « sorties » l’installateur Windows et les archives Mac et Linux. Il faut Node.js, Go, NSIS et la commande zip. L’installateur est décrit dans « installateur/ebauchoir.nsi ». `node --test essais/noyau.test.mjs` vérifie le noyau, `go test` (dans « lanceur ») la lecture des sites. Les essais de la page (« fenetre.mjs », « mur.mjs », « atelier.mjs », « article.mjs », « fiche.mjs » et « documentation.mjs », « suivi.mjs », « roman.mjs », « essai.mjs », « fond.mjs » et « luminosite.mjs », « ecran.mjs », « plan.mjs », « animation.mjs ») demandent aussi Playwright.
 
 Pour publier une version, changer son numéro dans « package.json » et la décrire dans « JOURNAL.md », puis fusionner dans « main ». « .github/workflows/publier.yml » lance les essais du noyau et du lanceur, construit les fichiers et crée la publication, étiquette comprise.
 

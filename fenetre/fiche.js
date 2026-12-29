@@ -1,6 +1,7 @@
 /**
  * Dessine une fiche à remplir : chaque question devient un champ.
  */
+import { estScript } from '../noyau/animation.js';
 import { remplirListe, remplirTableau, repondre, reponse } from '../noyau/fiche.js';
 
 function faire( balise, texte = '', classe = '' ) {
@@ -30,9 +31,10 @@ export function ajuster( zone ) {
 /**
  * @param {Object[]} morceaux Morceaux rendus par lireFiche, modifiés à chaque saisie.
  * @param {Function} noter    Appelée après chaque saisie.
+ * @param {?Function} couper  Pour le script d’une animation : garde le texte d’un écran retiré. Rend faux si la copie a échoué.
  * @return {HTMLElement[]} Éléments à afficher.
  */
-export function dessinerFiche( morceaux, noter ) {
+export function dessinerFiche( morceaux, noter, couper = null ) {
 	const blocs = [];
 	let titre = '';
 	let consignes = [];
@@ -79,6 +81,91 @@ export function dessinerFiche( morceaux, noter ) {
 		noter();
 		e.querySelector( 'textarea' ).focus();
 	} );
+
+	/* Le script d’une animation : des écrans numérotés, que l’on déplace ou que l’on retire. */
+	const script = ( m ) => {
+		const nom = titre;
+		const numero = m.colonnes.findIndex( ( c ) => /^n[°ºo]/i.test( c ) );
+		const corps = faire( 'tbody' );
+		const ranger = () => {
+			m.lignes.forEach( ( l, i ) => {
+				if ( numero >= 0 ) {
+					l[ numero ] = String( i + 1 );
+				}
+			} );
+			remplirTableau( m );
+			corps.replaceChildren( ...m.lignes.map( rangee ) );
+			corps.querySelectorAll( 'textarea' ).forEach( ajuster );
+			noter();
+		};
+		const viser = ( i, quoi ) => ( corps.rows[ i ]?.querySelector( quoi ) ?? ajouter ).focus();
+		const deplacer = ( i, pas ) => {
+			m.lignes.splice( i + pas, 0, ...m.lignes.splice( i, 1 ) );
+			ranger();
+			viser( i + pas, `[data-pas="${ pas }"]:not(:disabled), button:not(:disabled)` );
+		};
+		const retirer = async ( ligne ) => {
+			const reste = m.colonnes.map( ( c, k ) => k !== numero && ligne[ k ].trim() && `${ c } : ${ ligne[ k ].trim() }` ).filter( Boolean );
+			if ( reste.length && ! await couper( reste.join( '\n' ) ) ) {
+				return;
+			}
+			const i = m.lignes.indexOf( ligne );
+			if ( i >= 0 ) {
+				m.lignes.splice( i, 1 );
+				ranger();
+				viser( Math.min( i, m.lignes.length - 1 ), 'textarea' );
+			}
+		};
+		const rangee = ( ligne, i ) => {
+			const tr = faire( 'tr' );
+			tr.append( ...m.colonnes.map( ( c, k ) => {
+				if ( k === numero ) {
+					const th = faire( 'th', String( i + 1 ) );
+					th.scope = 'row';
+					return th;
+				}
+				const td = faire( 'td', '', /^dur[ée]e/i.test( c ) ? 'duree' : '' );
+				td.append( zone( ligne[ k ], `${ c }, écran ${ i + 1 }`, ( v ) => {
+					ligne[ k ] = v;
+					remplirTableau( m );
+				} ) );
+				return td;
+			} ) );
+			const gestes = faire( 'td', '', 'gestes' );
+			for ( const [ libelle, signe, pas ] of [ [ 'Monter', '↑', -1 ], [ 'Descendre', '↓', 1 ] ] ) {
+				const b = faireBouton( signe, () => deplacer( i, pas ) );
+				b.dataset.pas = pas;
+				b.disabled = ! m.lignes[ i + pas ];
+				b.title = libelle;
+				b.setAttribute( 'aria-label', `${ libelle } l’écran ${ i + 1 }` );
+				gestes.append( b );
+			}
+			const b = faireBouton( 'Retirer', () => retirer( ligne ) );
+			b.setAttribute( 'aria-label', `Retirer l’écran ${ i + 1 }` );
+			gestes.append( b );
+			tr.append( gestes );
+			return tr;
+		};
+		const tete = faire( 'tr' );
+		tete.append( ...[ ...m.colonnes, 'Gestes' ].map( ( c ) => {
+			const th = faire( 'th', c );
+			th.scope = 'col';
+			return th;
+		} ) );
+		const thead = faire( 'thead' );
+		thead.append( tete );
+		corps.append( ...m.lignes.map( rangee ) );
+		const table = faire( 'table', '', 'script' );
+		table.append( faire( 'caption', nom, 'invisible' ), thead, corps );
+		const cadre = faire( 'div', '', 'cadre-tableau' );
+		cadre.append( table );
+		const ajouter = faireBouton( 'Ajouter un écran', () => {
+			m.lignes.push( m.colonnes.map( () => '' ) );
+			ranger();
+			viser( m.lignes.length - 1, 'textarea' );
+		} );
+		return [ cadre, ajouter ];
+	};
 
 	const tableau = ( m ) => {
 		const nom = titre;
@@ -159,7 +246,7 @@ export function dessinerFiche( morceaux, noter ) {
 		} else if ( m.type === 'champ' ) {
 			blocs.push( ...champ( m ) );
 		} else if ( m.type === 'tableau' ) {
-			blocs.push( ...tableau( m ) );
+			blocs.push( ...( couper && estScript( m ) ? script( m ) : tableau( m ) ) );
 		} else if ( m.type === 'liste' ) {
 			blocs.push( ...liste( m ) );
 		}
