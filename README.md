@@ -42,6 +42,8 @@ Le programme n’est pas signé : le système peut le bloquer au premier lanceme
 
 Le mode d’emploi s’affiche à l’ouverture. Pendant l’écriture, il reste accessible par le bouton du même nom.
 
+Pour savoir à quoi sert un bouton, y laisser la souris ou y aller avec la touche Tab : une phrase s’affiche. N’importe quelle touche la referme.
+
 ## Où vont les textes
 
 Dans le dossier choisi : « Outil d'écriture », puis un dossier par texte. Ce dossier reprend le modèle « Nouvelle à copier », « Roman à copier », « Essai à copier », « Article à copier », « Article de fond à copier » ou « Animation à copier », s’il se trouve dans « Modèles ». Le sous-dossier « Outil d'écriture » apparaît au premier texte créé.
@@ -194,7 +196,7 @@ Les dessins de « fenetre/dessins » sont de JmS et portent sa signature. Ils so
 
 « noyau » lit et écrit les textes, « fenetre » les affiche, « lanceur » (en Go) sert la page et touche aux fichiers. Aucune dépendance.
 
-`node construire.mjs` prépare dans « sorties » l’installateur Windows et les archives Mac et Linux. Il faut Node.js, Go, NSIS et la commande zip. L’installateur est décrit dans « installateur/ebauchoir.nsi ». `node --test essais/noyau.test.mjs` vérifie le noyau, `go test` (dans « lanceur ») la lecture des sites. Les essais de la page (« fenetre.mjs », « mur.mjs », « atelier.mjs », « article.mjs », « fiche.mjs » et « documentation.mjs », « suivi.mjs », « roman.mjs », « essai.mjs », « fond.mjs » et « luminosite.mjs », « ecran.mjs », « plan.mjs », « animation.mjs ») demandent aussi Playwright.
+`node construire.mjs` prépare dans « sorties » l’installateur Windows et les archives Mac et Linux. Il faut Node.js, Go, NSIS et la commande zip. L’installateur est décrit dans « installateur/ebauchoir.nsi ». `node --test essais/noyau.test.mjs` vérifie le noyau, `go test` (dans « lanceur ») la lecture des sites. Les essais de la page (« fenetre.mjs », « mur.mjs », « atelier.mjs », « article.mjs », « fiche.mjs » et « documentation.mjs », « suivi.mjs », « roman.mjs », « essai.mjs », « fond.mjs » et « luminosite.mjs », « ecran.mjs », « plan.mjs », « animation.mjs », « bulle.mjs ») demandent aussi Playwright.
 
 Pour publier une version, changer son numéro dans « package.json » et la décrire dans « JOURNAL.md », puis fusionner dans « main ». « .github/workflows/publier.yml » lance les essais du noyau et du lanceur, construit les fichiers et crée la publication, étiquette comprise.
 

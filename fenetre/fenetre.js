@@ -4,6 +4,7 @@
 import { compterCommentaires, decouper, proprietes, sansCommentaires } from '../noyau/lire.js';
 import { compter } from '../noyau/texte.js';
 import { tapuscrire } from '../noyau/tapuscrit.js';
+import { expliquer, suivreExplications } from './bulle.js';
 import { ajuster, dessinerFiche } from './fiche.js';
 import { suivreGlisser } from './glisser.js';
 import { Documentation } from './documentation.js';
@@ -134,7 +135,7 @@ const dire = ( t ) => projet?.essai ? t.replace( /scène/g, 'section' ).replace(
 const textesFixes = new Map();
 function direPartout() {
 	if ( ! textesFixes.size ) {
-		for ( const zone of document.querySelectorAll( '#atelier, dialog:not(#dialogue-guide)' ) ) {
+		for ( const zone of document.querySelectorAll( '#atelier, #explications, dialog:not(#dialogue-guide)' ) ) {
 			const marche = document.createTreeWalker( zone, NodeFilter.SHOW_TEXT );
 			while ( marche.nextNode() ) {
 				if ( /scène/i.test( marche.currentNode.data ) ) {
@@ -795,6 +796,7 @@ function afficherGestes() {
 	const voisines = voisinesDe( scene );
 	montrerRangs( voisines.indexOf( scene ), voisines.length );
 	$( 'placer' ).textContent = rang < 0 ? 'Placer dans le plan' : 'Retirer du plan';
+	expliquer( $( 'placer' ), rang < 0 ? 'explique-placer' : 'explique-retirer-plan' );
 }
 
 /* Les scènes qui se numérotent avec celle-ci : tout le plan, ou son chapitre. */
@@ -1010,6 +1012,7 @@ function blocSource( source ) {
 	const gestes = element( 'p', '', 'actions' );
 	const citer = element( 'button', 'Citer' );
 	citer.type = 'button';
+	expliquer( citer, 'explique-citer' );
 	const page = element( 'input' );
 	page.type = 'text';
 	page.autocomplete = 'off';
@@ -1041,6 +1044,7 @@ function blocSource( source ) {
 		const liee = projet.sourcesDe( recherche ).includes( source.titre.normalize() );
 		const b = element( 'button', liee ? 'Détacher' : 'Rattacher' );
 		b.type = 'button';
+		expliquer( b, liee ? 'explique-detacher' : 'explique-rattacher' );
 		b.setAttribute( 'aria-label', `${ b.textContent } « ${ source.titre } » ${ liee ? 'de' : 'à' } la recherche ouverte` );
 		b.addEventListener( 'click', async () => {
 			if ( liee ) {
@@ -1081,6 +1085,7 @@ function blocSource( source ) {
 function boutonLire( titre, chemin ) {
 	const b = element( 'button', 'Lire et surligner' );
 	b.type = 'button';
+	expliquer( b, 'explique-lire' );
 	b.setAttribute( 'aria-label', `Lire et surligner « ${ titre } »` );
 	b.addEventListener( 'click', () => {
 		ouvrirPanneau( 'documentation' );
@@ -1148,6 +1153,7 @@ function blocsPresence( scene ) {
 		const ouvrir = element( fiche ? 'button' : 'span', nom );
 		const retirer = element( 'button', 'Retirer' );
 		retirer.type = 'button';
+		expliquer( retirer, 'explique-retirer-personnage' );
 		retirer.setAttribute( 'aria-label', `Retirer ${ nom } de la scène` );
 		retirer.addEventListener( 'click', async () => {
 			await relire( () => projet.detacher( projet.trouver( scene.nom ), 'personnages', lien ), `${ nom } : retiré de la scène` );
@@ -1246,6 +1252,7 @@ async function montrerReperes( scene ) {
 			if ( ! fait.chemin ) {
 				const b = element( 'button', 'Détacher' );
 				b.type = 'button';
+				expliquer( b, 'explique-detacher' );
 				b.addEventListener( 'click', () => relierNote( () => projet.detacher( projet.trouver( scene.nom ), 'dossier', fait.lien ), 'Note détachée' ) );
 				d.append( b );
 			} else {
@@ -2393,6 +2400,7 @@ function surveillerVersion( version ) {
 	} );
 }
 
+suivreExplications( $( 'bulle' ) );
 retablirReglages();
 essayer( async () => {
 	const etat = await etatRelais();

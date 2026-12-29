@@ -16,19 +16,19 @@
 			<h1>Ébauchoir</h1>
 			<p>De Croisset à Médan, un atelier pour écrire</p>
 		</hgroup>
-		<button type="button" class="chercher-maj">Rechercher une mise à jour</button>
+		<button type="button" class="chercher-maj" aria-describedby="explique-maj">Rechercher une mise à jour</button>
 		<img class="dessin" src="dessins/crayon.svg" alt="" width="63" height="88">
 	</div>
 	<p>Logiciel d’écriture polyvalent : nouvelles, articles, romans, essais, animations. Documentation et tableau blanc inclus. Compatible Markdown, options de synchronisation avec Obsidian, Quillpad et QuillNotePad.</p>
 	<p class="version aide"></p>
 	<p>Ce logiciel ouvre un dossier de l’atelier et enregistre vos textes dans leurs fichiers Markdown. Rien de vos textes ne part sur Internet, sauf les mots que vous cherchez sur un autre site. À l’accueil, ou quand vous le demandez, le logiciel cherche sur GitHub si une nouvelle version est sortie.</p>
 	<p class="actions">
-		<button type="button" id="rouvrir" hidden></button>
-		<button type="button" id="revenir" hidden>Revenir à mes textes</button>
-		<button type="button" id="ouvrir">Changer d’emplacement...</button>
-		<button type="button" id="points" aria-pressed="true">Points du carnet</button>
+		<button type="button" id="rouvrir" aria-describedby="explique-rouvrir" hidden></button>
+		<button type="button" id="revenir" aria-describedby="explique-revenir" hidden>Revenir à mes textes</button>
+		<button type="button" id="ouvrir" aria-describedby="explique-emplacement">Changer d’emplacement...</button>
+		<button type="button" id="points" aria-describedby="explique-points" aria-pressed="true">Points du carnet</button>
 		<span class="tons" role="radiogroup" aria-labelledby="tons-accueil"><span id="tons-accueil">Luminosité</span> <label title="Clair"><input type="radio" name="tons-accueil" value="clair"><span class="invisible">Clair</span></label> <label title="Moins clair"><input type="radio" name="tons-accueil" value="moins-clair"><span class="invisible">Moins clair</span></label> <label title="Gris clair"><input type="radio" name="tons-accueil" value="gris-clair"><span class="invisible">Gris clair</span></label> <label title="Gris"><input type="radio" name="tons-accueil" value="gris"><span class="invisible">Gris</span></label> <label title="Sombre"><input type="radio" name="tons-accueil" value="sombre"><span class="invisible">Sombre</span></label> <span class="nom" aria-hidden="true"></span></span>
-		<button type="button" id="quitter">Quitter</button>
+		<button type="button" id="quitter" aria-describedby="explique-quitter">Quitter</button>
 	</p>
 	<section id="maj" aria-labelledby="maj-titre" hidden>
 		<h2 id="maj-titre"></h2>
@@ -40,7 +40,7 @@
 		<h2>Choisir un texte</h2>
 		<p id="choix-vide">Aucun texte dans ce dossier pour l’instant.</p>
 		<p id="choix-liste" class="ligne"><label for="choix-texte">Texte</label> <select id="choix-texte"></select> <button type="button" id="choix-ouvrir" class="principal">Ouvrir</button></p>
-		<p class="actions"><button type="button" id="nouveau-texte">Créer un texte...</button></p>
+		<p class="actions"><button type="button" id="nouveau-texte" aria-describedby="explique-nouveau-texte">Créer un texte...</button></p>
 	</section>
 	<p id="accueil-erreur" class="erreur" role="alert"></p>
 	<section id="guide" class="guide" aria-labelledby="guide-titre">
@@ -65,6 +65,8 @@
 			<li>Les repères rappellent les fils, les points à trancher et les faits de la scène.</li>
 			<li>L’export crée un tapuscrit DOCX dans « Sorties », à côté des scènes.</li>
 		</ol>
+		<h3>Savoir à quoi sert un bouton</h3>
+		<p>Laissez la souris sur un bouton, ou allez-y avec la touche Tab : une phrase dit ce qu’il fait. N’importe quelle touche la referme. Les boutons dont le nom suffit n’en ont pas.</p>
 		<h3>Passer d’un texte à l’autre</h3>
 		<p>« Changer de texte », à côté du titre, enregistre votre travail. Choisissez un texte dans la liste, puis cliquez sur « Ouvrir ». Vous pouvez aussi en créer un ou revenir à l’accueil. Un texte ajouté depuis Obsidian entre dans la liste quand vous revenez sur cette page.</p>
 		<h3>Mettre Ébauchoir à jour</h3>
@@ -121,20 +123,20 @@
 	<header>
 		<div class="titre">
 			<h1 id="titre-texte"></h1>
-			<button type="button" id="changer-texte">Changer de texte...</button>
+			<button type="button" id="changer-texte" aria-describedby="explique-changer">Changer de texte...</button>
 			<span class="tons" role="radiogroup" aria-labelledby="tons-texte"><span id="tons-texte">Luminosité</span> <label title="Clair"><input type="radio" name="tons-texte" value="clair"><span class="invisible">Clair</span></label> <label title="Moins clair"><input type="radio" name="tons-texte" value="moins-clair"><span class="invisible">Moins clair</span></label> <label title="Gris clair"><input type="radio" name="tons-texte" value="gris-clair"><span class="invisible">Gris clair</span></label> <label title="Gris"><input type="radio" name="tons-texte" value="gris"><span class="invisible">Gris</span></label> <label title="Sombre"><input type="radio" name="tons-texte" value="sombre"><span class="invisible">Sombre</span></label> <span class="nom" aria-hidden="true"></span></span>
-			<button type="button" class="chercher-maj">Rechercher une mise à jour</button>
+			<button type="button" class="chercher-maj" aria-describedby="explique-maj">Rechercher une mise à jour</button>
 		</div>
 		<div class="actions">
-			<button type="button" id="voir-mur" aria-pressed="false">Tableau blanc</button>
-			<button type="button" id="voir-plan" aria-expanded="true" aria-controls="plan">Plan</button>
-			<button type="button" id="voir-reperes" aria-expanded="true" aria-controls="reperes">Repères</button>
-			<button type="button" id="voir-documentation" aria-expanded="false" aria-controls="documentation">Documentation</button>
-			<button type="button" id="plein-ecran" aria-pressed="false">Plein écran</button>
+			<button type="button" id="voir-mur" aria-describedby="explique-tableau" aria-pressed="false">Tableau blanc</button>
+			<button type="button" id="voir-plan" aria-describedby="explique-plan" aria-expanded="true" aria-controls="plan">Plan</button>
+			<button type="button" id="voir-reperes" aria-describedby="explique-reperes" aria-expanded="true" aria-controls="reperes">Repères</button>
+			<button type="button" id="voir-documentation" aria-describedby="explique-documentation" aria-expanded="false" aria-controls="documentation">Documentation</button>
+			<button type="button" id="plein-ecran" aria-describedby="explique-plein-ecran" aria-pressed="false">Plein écran</button>
 			<button type="button" id="voir-guide">Mode d’emploi</button>
-			<button type="button" id="publier" class="article-seul principal" hidden>Sortir pour le blog...</button>
-			<button type="button" id="sortir-video" class="animation-seule principal" hidden>Sortir pour YouTube...</button>
-			<button type="button" id="exporter" class="principal">Exporter le tapuscrit...</button>
+			<button type="button" id="publier" aria-describedby="explique-blog" class="article-seul principal" hidden>Sortir pour le blog...</button>
+			<button type="button" id="sortir-video" aria-describedby="explique-youtube" class="animation-seule principal" hidden>Sortir pour YouTube...</button>
+			<button type="button" id="exporter" aria-describedby="explique-exporter" class="principal">Exporter le tapuscrit...</button>
 		</div>
 	</header>
 	<p id="alerte" class="erreur" role="alert"></p>
@@ -143,33 +145,33 @@
 		<nav id="plan" aria-labelledby="plan-titre">
 			<h2>Préparation</h2>
 			<ul id="notes-liste"></ul>
-			<p><button type="button" id="creer-fiche" hidden>Créer la fiche du texte</button></p>
+			<p><button type="button" id="creer-fiche" aria-describedby="explique-creer-fiche" hidden>Créer la fiche du texte</button></p>
 			<h2 id="plan-titre">Plan</h2>
 			<ol id="plan-liste"></ol>
 			<div id="sans-place" hidden>
 				<h3>Sans place dans le plan</h3>
 				<ul id="sans-place-liste"></ul>
 			</div>
-			<button type="button" id="nouvelle-partie" class="article-seul" hidden>Ajouter une partie</button>
+			<button type="button" id="nouvelle-partie" aria-describedby="explique-partie" class="article-seul" hidden>Ajouter une partie</button>
 			<button type="button" id="nouvelle-scene" class="recit-seul">Créer une scène...</button>
 			<div class="fiction-seule fiches" hidden>
 				<h2>Personnages</h2>
 				<ul id="personnages-liste"></ul>
-				<button type="button" id="nouveau-personnage">Créer un personnage...</button>
+				<button type="button" id="nouveau-personnage" aria-describedby="explique-personnage">Créer un personnage...</button>
 				<h2>Lieux</h2>
 				<ul id="lieux-liste"></ul>
-				<button type="button" id="nouveau-lieu">Créer un lieu...</button>
+				<button type="button" id="nouveau-lieu" aria-describedby="explique-lieu">Créer un lieu...</button>
 			</div>
 			<div class="animation-seule fiches" hidden>
 				<h2>Dessins</h2>
 				<p id="dessins-bilan" class="aide"></p>
 				<ul id="dessins-liste"></ul>
-				<button type="button" id="nouveau-dessin">Créer un dessin...</button>
+				<button type="button" id="nouveau-dessin" aria-describedby="explique-dessin">Créer un dessin...</button>
 			</div>
 			<div class="fond-seul fiches" hidden>
 				<h2>Recherches</h2>
 				<ul id="recherches-liste"></ul>
-				<button type="button" id="nouvelle-recherche">Créer une recherche...</button>
+				<button type="button" id="nouvelle-recherche" aria-describedby="explique-recherche">Créer une recherche...</button>
 			</div>
 			<p class="version aide"></p>
 		</nav>
@@ -197,7 +199,7 @@
 						<select id="contexte"></select>
 						<label for="etape" id="etape-nom">Étape</label>
 						<select id="etape"></select>
-						<button type="button" id="couper">Mettre en chute</button>
+						<button type="button" id="couper" aria-describedby="explique-couper">Mettre en chute</button>
 					</div>
 				</div>
 				<label for="texte" id="texte-nom" class="invisible"></label>
@@ -215,7 +217,7 @@
 				<div class="pied">
 					<p id="comptes"></p>
 					<p id="enregistrement"></p>
-					<button type="button" id="enregistrer">Enregistrer</button>
+					<button type="button" id="enregistrer" aria-describedby="explique-enregistrer">Enregistrer</button>
 				</div>
 			</div>
 		</main>
@@ -223,7 +225,7 @@
 		<aside id="reperes" aria-labelledby="reperes-titre">
 			<h2 id="reperes-titre">Repères</h2>
 			<div id="reperes-scene"></div>
-			<p class="sources-seul" hidden><button type="button" id="nouvelle-source">Créer une source...</button></p>
+			<p class="sources-seul" hidden><button type="button" id="nouvelle-source" aria-describedby="explique-source">Créer une source...</button></p>
 			<details id="fiche" hidden>
 				<summary>Fiche du texte</summary>
 				<p><button type="button" id="remplir-fiche">Remplir la fiche</button></p>
@@ -246,13 +248,13 @@
 				<p id="doc-ailleurs-erreur" class="erreur" role="alert"></p>
 				<p class="aide">Seuls les mots cherchés partent, vers les sites cochés.</p>
 			</details>
-			<p><button type="button" id="doc-creer">Créer une fiche...</button></p>
+			<p><button type="button" id="doc-creer" aria-describedby="explique-fiche">Créer une fiche...</button></p>
 			<div id="doc-vue" tabindex="-1"></div>
 			<form id="doc-passage" class="barre" aria-label="Passage sélectionné" hidden>
 				<p id="doc-passage-texte"></p>
 				<p class="champ"><label for="doc-remarque">Remarque (facultatif)</label> <textarea id="doc-remarque" rows="1" lang="fr"></textarea></p>
 				<p id="doc-passage-erreur" class="erreur" role="alert"></p>
-				<button type="submit" id="doc-passage-garder" class="principal">Garder ce passage</button>
+				<button type="submit" id="doc-passage-garder" aria-describedby="explique-garder" class="principal">Garder ce passage</button>
 			</form>
 			<div id="doc-dessin" hidden><img class="dessin" src="dessins/livre.svg" alt="" width="71" height="80"></div>
 		</aside>
@@ -275,15 +277,15 @@
 				<select id="mur-choix"></select>
 				<button type="button" id="mur-carte">Ajouter une carte...</button>
 				<button type="button" id="mur-image">Ajouter une image...</button>
-				<button type="button" id="mur-absentes"></button>
-				<button type="button" id="mur-ouvrir" disabled>Ouvrir</button>
-				<button type="button" id="mur-relier" aria-pressed="false" disabled>Relier</button>
-				<button type="button" id="mur-supprimer" disabled>Supprimer</button>
-				<button type="button" id="mur-annuler" disabled>Annuler</button>
+				<button type="button" id="mur-absentes" aria-describedby="explique-absentes"></button>
+				<button type="button" id="mur-ouvrir" aria-describedby="explique-ouvrir-carte" disabled>Ouvrir</button>
+				<button type="button" id="mur-relier" aria-describedby="explique-relier" aria-pressed="false" disabled>Relier</button>
+				<button type="button" id="mur-supprimer" aria-describedby="explique-supprimer" disabled>Supprimer</button>
+				<button type="button" id="mur-annuler" aria-describedby="explique-annuler" disabled>Annuler</button>
 				<span class="zoom">
 					<button type="button" id="mur-moins" aria-label="Réduire">−</button>
 					<button type="button" id="mur-plus" aria-label="Agrandir">+</button>
-					<button type="button" id="mur-tout">Voir tout</button>
+					<button type="button" id="mur-tout" aria-describedby="explique-voir-tout">Voir tout</button>
 				</span>
 			</div>
 			<p id="mur-aide" class="aide">Glissez une carte pour la déplacer, double-cliquez pour l’ouvrir. Au clavier : Tab, flèches, Maj + flèches pour la taille, Entrée pour ouvrir.</p>
@@ -521,6 +523,52 @@
 	<div id="guide-place"></div>
 	<p class="actions"><button type="button" class="annuler principal">Fermer</button></p>
 </dialog>
+
+<!-- Le rôle des boutons, une phrase chacun : fenetre/bulle.js les affiche. -->
+<div id="explications" hidden>
+	<p id="explique-emplacement">Choisit le coffre Obsidian ou le dossier de l’ordinateur où sont vos textes.</p>
+	<p id="explique-rouvrir">Reprend le dernier dossier ouvert.</p>
+	<p id="explique-revenir">Reprend votre dossier par défaut.</p>
+	<p id="explique-points">Affiche ou retire les points sur la page où vous écrivez.</p>
+	<p id="explique-quitter">Arrête Ébauchoir. Sous Windows, fermer l’onglet ne l’arrête pas.</p>
+	<p id="explique-nouveau-texte">Demande un format et un titre, puis crée le dossier du texte.</p>
+	<p id="explique-maj">Demande à GitHub si une nouvelle version est sortie. Rien ne s’installe sans votre accord.</p>
+	<p id="explique-changer">Enregistre votre travail, puis propose vos autres textes et l’accueil.</p>
+	<p id="explique-tableau">Montre votre texte en cartes à déplacer et à relier. Un second clic revient au texte.</p>
+	<p id="explique-plan">Affiche ou masque la colonne de gauche.</p>
+	<p id="explique-reperes">Affiche ou masque la colonne de droite : fils, points à trancher, faits ou sources.</p>
+	<p id="explique-documentation">Cherche dans vos notes et les affiche à côté du texte.</p>
+	<p id="explique-plein-ecran">Masque le navigateur autour de la page. Un second clic le ramène.</p>
+	<p id="explique-blog">Prépare une copie à coller dans WordPress ou un fichier Markdown. Rien n’est publié.</p>
+	<p id="explique-youtube">Prépare la liste des faits et la transcription. Rien n’est publié.</p>
+	<p id="explique-exporter">Crée un fichier DOCX dans « Sorties ». Vous choisissez d’abord la mise en page.</p>
+	<p id="explique-creer-fiche">Ajoute une fiche de questions sur votre texte. Rien n’est obligatoire.</p>
+	<p id="explique-partie">Ajoute un intertitre à la fin de l’article.</p>
+	<p id="explique-personnage">Ouvre une fiche à remplir. Le personnage pourra ensuite être ajouté aux scènes.</p>
+	<p id="explique-lieu">Ouvre une fiche à remplir. Le lieu pourra ensuite être choisi dans les scènes.</p>
+	<p id="explique-dessin">Ouvre une fiche pour suivre un dessin et la rattache à la scène ouverte.</p>
+	<p id="explique-recherche">Ouvre une fiche pour une question : ce que vous croyez, ce que vous trouvez, votre réponse.</p>
+	<p id="explique-placer">Range cette scène à la fin du plan.</p>
+	<p id="explique-retirer-plan">Sort cette scène du plan. Son texte est gardé.</p>
+	<p id="explique-couper">Retire le passage sélectionné et en garde une copie dans « Chutes ».</p>
+	<p id="explique-enregistrer">Enregistre tout de suite. Sinon, l’outil le fait deux secondes après la dernière touche.</p>
+	<p id="explique-source">Crée une fiche dans « Sources » : auteur, lien et ce que vous en retenez.</p>
+	<p id="explique-fiche">Garde un document trouvé ailleurs : titre, lien, extrait et ce que vous en retenez.</p>
+	<p id="explique-garder">Copie ce passage dans une note à part. La note que vous lisez ne change pas.</p>
+	<p id="explique-absentes">Remet sur le tableau les cartes qui n’y sont pas ou n’y sont plus.</p>
+	<p id="explique-ouvrir-carte">Ouvre la carte choisie, pour la lire ou la modifier.</p>
+	<p id="explique-relier">Trace un lien. Choisissez une carte, cliquez ici, puis sur la carte d’arrivée.</p>
+	<p id="explique-supprimer">Retire du tableau la carte ou le lien choisi. Vos textes et vos notes restent en place.</p>
+	<p id="explique-annuler">Défait le dernier changement du tableau.</p>
+	<p id="explique-voir-tout">Règle la taille pour montrer toutes les cartes.</p>
+	<p id="explique-citer">Place la source dans le texte, à l’endroit du curseur.</p>
+	<p id="explique-lire">Ouvre la note à droite. Sélectionnez une phrase pour la garder.</p>
+	<p id="explique-rattacher">Crée un lien vers la note, qui reste à sa place.</p>
+	<p id="explique-detacher">Retire le lien. La note n’est pas supprimée.</p>
+	<p id="explique-retirer-ecran">Retire cet écran et garde son texte dans « Chutes ».</p>
+	<p id="explique-retirer-personnage">Retire le personnage de cette scène. Sa fiche n’est pas supprimée.</p>
+</div>
+<div id="bulle" role="tooltip" popover="manual"></div>
 
 <script>/* SCRIPT */</script>
 </body>

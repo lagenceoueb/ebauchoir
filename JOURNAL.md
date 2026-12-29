@@ -1,5 +1,10 @@
 # Journal des versions
 
+## 0.21.0, 29 décembre 2026
+
+- Une phrase dit à quoi sert un bouton quand la souris s’y arrête, ou quand on y arrive avec la touche Tab. Un lecteur d’écran la lit aussi.
+- N’importe quelle touche referme la phrase. Les boutons dont le nom suffit n’en ont pas.
+
 ## 0.20.0, 29 décembre 2026
 
 - Nouveau format « Animation », pour une histoire dessinée, courte et sans voix. Chaque scène a son script : un tableau, un écran par ligne, avec le texte à l’écran, le dessin et la durée.

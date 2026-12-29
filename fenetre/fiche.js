@@ -1,6 +1,7 @@
 /**
  * Dessine une fiche à remplir : chaque question devient un champ.
  */
+import { expliquer } from './bulle.js';
 import { estScript } from '../noyau/animation.js';
 import { remplirListe, remplirTableau, repondre, reponse } from '../noyau/fiche.js';
 
@@ -141,6 +142,7 @@ export function dessinerFiche( morceaux, noter, couper = null ) {
 				gestes.append( b );
 			}
 			const b = faireBouton( 'Retirer', () => retirer( ligne ) );
+			expliquer( b, 'explique-retirer-ecran' );
 			b.setAttribute( 'aria-label', `Retirer l’écran ${ i + 1 }` );
 			gestes.append( b );
 			tr.append( gestes );

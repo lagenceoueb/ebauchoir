@@ -1,6 +1,7 @@
 /**
  * Le panneau « Documentation » : chercher une note du coffre, la lire à côté du texte, la rattacher par un lien.
  */
+import { expliquer } from './bulle.js';
 import { decouper, proprietes, sansCommentaires } from '../noyau/lire.js';
 import { chercherNotes, chercherSite, listerNotes, lireNote } from '../noyau/relais.js';
 import { ajuster } from './fiche.js';
@@ -631,11 +632,11 @@ export class Documentation {
 		const gestes = poser( 'p', '', 'actions' );
 		const basculer = async ( note, cle, cible ) => {
 			const lien = ( await projet.documents( note, cle ) ).find( ( d ) => d.chemin?.normalize() === lue.chemin.normalize() )?.lien;
-			gestes.append( geste( `${ lien ? 'Détacher' : 'Rattacher' } ${ lien ? 'de' : 'à' } ${ cible }`, async () => {
+			gestes.append( expliquer( geste( `${ lien ? 'Détacher' : 'Rattacher' } ${ lien ? 'de' : 'à' } ${ cible }`, async () => {
 				await ( lien ? this.hote.detacher( note, cle, lien ) : this.hote.rattacher( note, cle, lue.chemin ) );
 				await this.montrer();
 				zoneDoc( 'doc-vue' ).focus();
-			} ) );
+			} ), lien ? 'explique-detacher' : 'explique-rattacher' ) );
 		};
 		if ( projet.nomFiche && projet.dansTexte( lue.chemin ) === null ) {
 			await basculer( projet.trouver( projet.nomFiche ), 'documentation', 'ce texte' );
