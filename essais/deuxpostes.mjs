@@ -18,6 +18,7 @@ const navigateur = await outils[ process.env.NAVIGATEUR ?? 'firefox' ].launch();
 const services = [];
 process.on( 'exit', () => services.forEach( ( s ) => s.kill() ) );
 const erreurs = [];
+process.on( 'exit', ( code ) => code && console.error( erreurs ) );
 
 async function poste( nom, coffre ) {
 	const perso = join( travail, nom );
@@ -39,6 +40,7 @@ async function poste( nom, coffre ) {
 	page.setDefaultTimeout( 8000 );
 	await page.addInitScript( () => localStorage.setItem( 'plein-ecran', 'non' ) );
 	page.on( 'pageerror', ( e ) => page.url() !== 'about:blank' && erreurs.push( `${ nom } : ${ e.message }` ) );
+	page.on( 'console', ( m ) => m.type() === 'error' && ! /502/.test( m.text() ) && erreurs.push( `${ nom } : ${ m.text() }` ) );
 	await page.goto( `http://localhost:${ port }/` );
 	return { page, perso, photo: ( n ) => process.env.PHOTOS && page.screenshot( { path: join( process.env.PHOTOS, `${ n }.png` ) } ) };
 }
@@ -135,6 +137,7 @@ const U = join( b.perso, 'Mes notes', lieu );
 assert.equal( await b.page.textContent( '#choix-texte option' ), 'L’été à Sète' );
 await b.page.click( '#choix-ouvrir' );
 await b.page.waitForFunction( () => document.querySelector( '#texte' ).value === 'Première phrase.' );
+await b.page.waitForSelector( '#atelier:visible' );
 const cartes = ( dossier ) => JSON.parse( readFileSync( join( dossier, canvas ), 'utf8' ) ).nodes.filter( ( n ) => n.type === 'file' ).map( ( n ) => n.file );
 await attendreFichier( b, join( U, canvas ), ( t ) => t.includes( lieu ) );
 for ( const c of cartes( U ) ) {
@@ -150,6 +153,7 @@ await b.photo( 'ecriture-synchronisee' );
 // Retour sur le premier : le texte ouvert se relit, et les chemins du coffre restent tels quels.
 await a.page.click( '#choix-ouvrir' );
 await a.page.waitForFunction( () => document.querySelector( '#texte' ).value === 'Première phrase.' );
+await a.page.waitForSelector( '#atelier:visible' );
 await synchroniser( a, /reçu/ );
 await a.page.waitForFunction( () => document.querySelector( '#texte' ).value === 'Première phrase. Écrite au bureau.' );
 assert.equal( await a.page.textContent( '#scene-titre' ), 'L’œil du phare' );
@@ -182,6 +186,7 @@ await b.page.fill( '#dt-nom', 'Sans section' );
 await b.page.check( '#dt-essai' );
 await b.page.click( '#dt-creer' );
 await b.page.waitForFunction( () => document.querySelector( '#titre-texte' ).textContent === 'Sans section' );
+await b.page.waitForSelector( '#atelier:visible' );
 await synchroniser( b, /envoyé/ );
 await synchroniser( a, /reçu/ );
 await a.page.click( '#changer-texte' );
@@ -190,6 +195,7 @@ await a.page.waitForSelector( '#choix-texte:visible' );
 await a.page.selectOption( '#choix-texte', { label: 'Sans section' } );
 await a.page.click( '#choix-ouvrir' );
 await a.page.waitForFunction( () => document.querySelector( '#titre-texte' ).textContent === 'Sans section' );
+await a.page.waitForSelector( '#atelier:visible' );
 assert.ok( existsSync( join( maison, 'sans-section', 'Sections' ) ) );
 
 assert.deepEqual( erreurs, [] );
